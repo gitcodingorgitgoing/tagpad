@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Markdown Notepad</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#1e1e1e;--bg2:#262626;--bd:#3a3a3a;--tx:#dcddde;--mut:#999;--ac:#a78bfa}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx);height:100vh;display:flex}
+#side{width:240px;background:var(--bg2);border-right:1px solid var(--bd);display:flex;flex-direction:column}
+#side header{padding:10px;display:flex;gap:6px;align-items:center}
+#side header button{flex:none;padding:6px 8px}
+button{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+#del:hover{border-color:#f87171}
+#search{flex:1;min-width:0;width:0;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px}
+#list{overflow:auto;flex:1}
+.item{padding:8px 12px;border-bottom:1px solid var(--bd);cursor:pointer}
+.item.on{background:#3b3360}.item small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#bar{padding:8px 12px;border-bottom:1px solid var(--bd);display:flex;gap:10px;min-height:42px;align-items:center}
+#tl{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+#cp{flex:none;white-space:nowrap}
+.tag{background:rgba(167,139,250,.18);color:#c4b5fd;border:0;border-radius:999px;padding:2px 10px;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
+.tag:hover{background:rgba(167,139,250,.35)}.tag.sel{background:var(--ac);color:#111}
+#panes{flex:1;display:flex;min-height:0}
+textarea{flex:1;background:var(--bg);color:var(--tx);border:0;border-right:1px solid var(--bd);padding:16px;font:14px ui-monospace,Menlo,monospace;resize:none;outline:0}
+#prev{flex:1;padding:16px 24px;overflow:auto;line-height:1.6}
+#prev code{background:var(--bg2);padding:1px 5px;border-radius:4px}
+#prev pre{background:var(--bg2);padding:10px;border-radius:6px;overflow:auto}
+#prev blockquote{border-left:3px solid var(--ac);margin:0;padding-left:12px;color:var(--mut)}
+#prev a{color:var(--ac)}
+#foot{padding:10px;border-top:1px solid var(--bd);font-size:12px;color:var(--mut);line-height:1.4}
+#foot .row{display:flex;gap:6px;margin-top:8px}#foot button{flex:1;padding:5px 6px;font-size:12px}
+</style></head><body>
+<div id="side"><header><input id="search" placeholder="Search notes..."><button id="new" title="New note">+</button><button id="del" title="Delete current note">🗑</button></header><div id="list"></div><div id="foot"><div id="st"></div><div class="row"><button id="fold" title="Save every note as a .md file in a folder you choose">📁 Folder</button><button id="exp">Export</button><button id="imp">Import</button></div><input type="file" id="impf" accept=".json,application/json" hidden></div></div>
+<div id="main"><div id="bar"><div id="tl"></div><button id="cp" title="Copy this note's tags as: *tags :* #a #b, blank line, ---">Copy tags</button></div><div id="panes"><textarea id="ed" placeholder="Write markdown... use #tags anywhere"></textarea><div id="prev"></div></div></div>
+<script>
+let notes;try{notes=JSON.parse(localStorage.getItem('md_notes')||'null')}catch(e){}
+if(!Array.isArray(notes)||!notes.length)notes=[{id:1,text:""}];
+let cur=notes[0].id,filter=null;
+const $=id=>document.getElementById(id);
+const save=()=>localStorage.setItem('md_notes',JSON.stringify(notes));
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function tagsOf(t){
+  const s=new Set();
+  t=t.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'');
+  const fm=t.match(/^---\n([\s\S]*?)\n---/);
+  if(fm){const m=fm[1].match(/tags:\s*(\[.*?\]|[^\n]*(?:\n\s*-\s*.*)*)/);
+    if(m)m[1].replace(/\[|\]|(^|\n)\s*-\s+/g,' ').split(/[,\s]+/).filter(Boolean).forEach(x=>s.add(x.replace(/^#/,'')));
+    t=t.slice(fm[0].length);}
+  for(const m of t.matchAll(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu))s.add(m[2]);
+  return [...s];
+}
+function tagBtn(t,sel){return `<a class="tag${sel?' sel':''}" data-tag="${esc(t)}">#${esc(t)}</a>`}
+function md(src){
+  let blocks=[];src=src.replace(/^---\n[\s\S]*?\n---\n?/,'');
+  src=src.replace(/```(\w*)\n([\s\S]*?)```/g,(_,l,c)=>{blocks.push('<pre><code>'+esc(c)+'</code></pre>');return '\u0000'+(blocks.length-1)+'\u0000'});
+  let out=[],inList=false;
+  for(let line of src.split('\n')){
+    let l=esc(line),m;
+    l=l.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>')
+       .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank">$1</a>')
+       .replace(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu,(x,a,t)=>a+tagBtn(t,filter===t));
+    if(m=l.match(/^(#{1,6})\s+(.*)/)){close();out.push(`<h${m[1].length}>${m[2]}</h${m[1].length}>`)}
+    else if(m=l.match(/^\s*[-*]\s+\[( |x)\]\s+(.*)/i)){open();out.push(`<li style="list-style:none"><input type=checkbox disabled ${m[1]!=' '?'checked':''}> ${m[2]}</li>`)}
+    else if(m=l.match(/^\s*[-*]\s+(.*)/)){open();out.push(`<li>${m[1]}</li>`)}
+    else if(m=l.match(/^&gt;\s?(.*)/)){close();out.push(`<blockquote>${m[1]}</blockquote>`)}
+    else if(/^---+$/.test(l)){close();out.push('<hr>')}
+    else{close();out.push(l.trim()?`<p>${l}</p>`:'')}
+  }
+  close();function open(){if(!inList){out.push('<ul>');inList=true}}function close(){if(inList){out.push('</ul>');inList=false}}
+  return out.join('\n').replace(/\u0000(\d+)\u0000/g,(_,i)=>blocks[i]);
+}
+function render(full=true){
+  const n=notes.find(x=>x.id===cur);
+  if(full)$('ed').value=n.text;
+  const ts=tagsOf(n.text);
+  $('tl').innerHTML=ts.length?ts.map(t=>tagBtn(t,filter===t)).join(''):'<span style="color:#999">No tags yet — type #tag</span>';
+  $('prev').innerHTML=md(n.text);
+  const q=$('search').value.toLowerCase();
+  $('list').innerHTML='';
+  notes.filter(x=>(!filter||tagsOf(x.text).includes(filter))&&x.text.toLowerCase().includes(q)).forEach(x=>{
+    const d=document.createElement('div');d.className='item'+(x.id===cur?' on':'');
+    const title=(x.text.match(/^#\s+(.*)/m)||[,x.text.split('\n')[0]||'Untitled'])[1]||'Untitled';
+    d.innerHTML=`<b>${esc(title)}</b><small>${tagsOf(x.text).map(t=>'#'+t).join(' ')||'&nbsp;'}</small>`;
+    d.onclick=()=>{cur=x.id;render()};$('list').appendChild(d)});
+  if(filter)$('list').insertAdjacentHTML('afterbegin',`<div class="item" style="color:var(--ac)" onclick="filter=null;render(false)">Filter: #${esc(filter)} ✕ (clear)</div>`);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tag]');if(t){const g=t.dataset.tag;filter=filter===g?null:g;render(false)}});
+$('ed').addEventListener('input',e=>{const n=notes.find(x=>x.id===cur);n.text=e.target.value;persist(n);render(false)});
+$('search').addEventListener('input',()=>render(false));
+$('new').onclick=()=>{const id=Date.now();const n={id,text:'# New note\n\n'};notes.unshift(n);cur=id;persist(n);render()};
+$('del').onclick=()=>{
+  const i=notes.findIndex(x=>x.id===cur);
+  if(i<0||!confirm('Delete this note'+(dir?' and its .md file in the folder':'')+'?'))return;
+  const [gone]=notes.splice(i,1);
+  if(timers[gone.id]){clearTimeout(timers[gone.id]);delete timers[gone.id];busy--}
+  if(dir&&gone.file)enqueue(()=>dir.removeEntry(gone.file).catch(()=>{}));
+  if(!notes.length)notes.push({id:Date.now(),text:''});
+  cur=notes[Math.min(i,notes.length-1)].id;
+  save();render();
+};
+function flash(msg){const b=$('cp');b.textContent=msg;setTimeout(()=>b.textContent='Copy tags',1400)}
+async function copyText(s){
+  try{await navigator.clipboard.writeText(s);return true}catch(e){}
+  const ta=document.createElement('textarea');ta.value=s;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  ta.remove();return ok;
+}
+$('cp').onclick=async()=>{
+  const ts=tagsOf(notes.find(x=>x.id===cur).text);
+  if(!ts.length){flash('No tags');return}
+  const out='*tags :* '+ts.map(t=>'#'+t).join(' ')+'\n\n---';
+  flash(await copyText(out)?'Copied ✓':'Copy failed');
+};
+
+/* ---------- Folder storage (File System Access API: Chrome, Edge, Brave) ---------- */
+const FS=!!window.showDirectoryPicker;
+let dir=null,pending=null,msg='',busy=0,timers={},q=Promise.resolve();
+const titleOf=t=>((t.match(/^#\s+(.*)/m)||[,t.split('\n')[0]||'Untitled'])[1]||'Untitled');
+function status(){
+  $('fold').style.display=FS?'':'none';
+  $('st').textContent=msg||(dir?'📁 Saving as .md files in "'+dir.name+'"':pending?'📁 Click Folder to reconnect "'+pending.name+'"':FS?'Notes are only in this browser. Click Folder to also save them as .md files on your disk.':'Folder saving needs Chrome, Edge or Brave. Use Export for backups.');
+}
+const idb=(m,k,v)=>new Promise((res,rej)=>{
+  const r=indexedDB.open('md_notepad',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const s=r.result.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv');
+    const x=m==='get'?s.get(k):s.put(v,k);x.onsuccess=()=>res(x.result);x.onerror=()=>rej(x.error)};
+});
+function fname(n){
+  const b=titleOf(n.text).replace(/[\\\/:*?"<>|#^\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,80)||'Untitled';
+  let f=b+'.md',i=2;
+  while(notes.some(x=>x!==n&&x.file&&x.file.toLowerCase()===f.toLowerCase()))f=b+' ('+(i++)+').md';
+  return f;
+}
+async function writeNote(n){
+  if(!dir||!n.text.trim())return;
+  const f=fname(n);
+  const w=await (await dir.getFileHandle(f,{create:true})).createWritable();
+  await w.write(n.text);await w.close();
+  if(n.file&&n.file.toLowerCase()!==f.toLowerCase()){try{await dir.removeEntry(n.file)}catch(e){}}
+  n.file=f;save();
+}
+const enqueue=fn=>(q=q.then(fn).then(()=>true,e=>{console.error(e);msg='⚠ Could not save to the folder ('+(e.name||'error')+'). Click Folder to reconnect.';status();return false}));
+function persist(n){
+  save();if(!dir)return;
+  if(timers[n.id])clearTimeout(timers[n.id]);else busy++;
+  timers[n.id]=setTimeout(async()=>{
+    delete timers[n.id];
+    const ok=await enqueue(()=>writeNote(n));
+    busy--;if(ok&&!busy){msg='';status()}
+  },700);
+}
+async function attach(h){
+  dir=h;msg='';
+  const found=[];
+  for await(const [name,e] of h.entries()){
+    if(e.kind==='file'&&/\.md$/i.test(name)){const f=await e.getFile();found.push({text:await f.text(),file:name,t:f.lastModified})}
+  }
+  found.sort((a,b)=>b.t-a.t);
+  const base=Date.now();found.forEach((x,i)=>{x.id=base+i;delete x.t});
+  const have=new Set(found.map(x=>x.text));
+  const extra=notes.filter(n=>n.text.trim()&&!have.has(n.text)).map(n=>({id:n.id,text:n.text}));
+  notes=found.concat(extra);
+  if(!notes.length)notes=[{id:Date.now(),text:''}];
+  cur=notes[0].id;filter=null;
+  render();status();
+  for(const n of extra)await enqueue(()=>writeNote(n));
+  if(!busy){msg=msg;status()}
+}
+$('fold').onclick=async()=>{
+  try{
+    if(pending&&(await pending.requestPermission({mode:'readwrite'}))==='granted'){const h=pending;pending=null;await attach(h);return}
+    const h=await showDirectoryPicker({mode:'readwrite'});pending=null;
+    await attach(h);
+    try{await idb('put','dir',h)}catch(e){}
+  }catch(e){if(e.name!=='AbortError'){msg='⚠ '+(e.message||e.name);status()}}
+};
+addEventListener('beforeunload',e=>{if(busy>0){e.preventDefault();e.returnValue=''}});
+
+/* ---------- Export / import (works in every browser) ---------- */
+$('exp').onclick=()=>{
+  const b=new Blob([JSON.stringify(notes.filter(n=>n.text.trim()).map(n=>({text:n.text})),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='markdown-notepad-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const arr=JSON.parse(await f.text());
+    if(!Array.isArray(arr))throw 0;
+    const have=new Set(notes.map(n=>n.text));let add=0,id=Date.now();
+    for(const x of arr){
+      if(x&&typeof x.text==='string'&&x.text.trim()&&!have.has(x.text)){
+        const n={id:id++,text:x.text};notes.unshift(n);have.add(x.text);add++;persist(n);
+      }
+    }
+    save();render();alert('Imported '+add+' note(s).');
+  }catch(err){alert('That file is not a Markdown Notepad backup.')}
+};
+
+/* ---------- Startup: silently reconnect the saved folder if permission still holds ---------- */
+(async()=>{
+  if(FS){
+    try{
+      const h=await idb('get','dir');
+      if(h){
+        if((await h.queryPermission({mode:'readwrite'}))==='granted')await attach(h);else pending=h;
+      }
+    }catch(e){}
+  }
+  status();
+})();
+render();
+</script></body></html>
