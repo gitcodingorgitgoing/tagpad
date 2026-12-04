@@ -2,6 +2,8 @@
 
 # Markdown Notepad
 
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/spiderdum9d)
+
 **A zero-install Markdown scratchpad that treats your `#tags` like first-class citizens, and saves your notes as real `.md` files.**
 
 Type `#tag` anywhere in a note and it becomes a clickable pill. Click a pill to filter every note by it. Click *Copy tags* and get the whole set, formatted and ready to paste at the top of your Obsidian note. Connect a folder and every note is saved to your disk as a plain Markdown file, so clearing your browser can't take your notes with it.
