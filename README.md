@@ -47,6 +47,14 @@ It's also a **personal tag bank**. If you keep typing the same tags in similar s
 - **Live preview**: headings, bold, italic, inline code, fenced code blocks, links, bullet lists, checkboxes, quotes and horizontal rules.
 - **Dark theme**, because of course.
 
+### Edit mode
+
+A new button next to "Copy tags" switches between writing and reading. In read mode the editor is hidden and the preview fills the width, in a readable column. Ctrl+E (Cmd+E on Mac) does the same thing.
+The button label shows what clicking will do: "👁 Read" while you're editing, "✏️ Edit" while you're reading.
+The app remembers your last mode between sessions.
+Creating a new note switches you back to edit mode.
+Tag pills still work in read mode, so you can filter by tag while browsing.
+
 ## Getting started
 
 1. Download `index.html` (or whatever you named the file).
