@@ -29,15 +29,27 @@ textarea{flex:1;background:var(--bg);color:var(--tx);border:0;border-right:1px s
 #prev a{color:var(--ac)}
 #foot{padding:10px;border-top:1px solid var(--bd);font-size:12px;color:var(--mut);line-height:1.4}
 #foot .row{display:flex;gap:6px;margin-top:8px}#foot button{flex:1;padding:5px 6px;font-size:12px}
+body.read textarea{display:none}
+body.read #prev{padding:24px max(24px,calc((100% - 780px)/2))}
+#mode{flex:none;white-space:nowrap}
 </style></head><body>
 <div id="side"><header><input id="search" placeholder="Search notes..."><button id="new" title="New note">+</button><button id="del" title="Delete current note">🗑</button></header><div id="list"></div><div id="foot"><div id="st"></div><div class="row"><button id="fold" title="Save every note as a .md file in a folder you choose">📁 Folder</button><button id="exp">Export</button><button id="imp">Import</button></div><input type="file" id="impf" accept=".json,application/json" hidden></div></div>
-<div id="main"><div id="bar"><div id="tl"></div><button id="cp" title="Copy this note's tags as: *tags :* #a #b, blank line, ---">Copy tags</button></div><div id="panes"><textarea id="ed" placeholder="Write markdown... use #tags anywhere"></textarea><div id="prev"></div></div></div>
+<div id="main"><div id="bar"><div id="tl"></div><button id="mode" title="Toggle edit / read mode (Ctrl+E)"></button><button id="cp" title="Copy this note's tags as: *tags :* #a #b, blank line, ---">Copy tags</button></div><div id="panes"><textarea id="ed" placeholder="Write markdown... use #tags anywhere"></textarea><div id="prev"></div></div></div>
 <script>
 let notes;try{notes=JSON.parse(localStorage.getItem('md_notes')||'null')}catch(e){}
 if(!Array.isArray(notes)||!notes.length)notes=[{id:1,text:""}];
 let cur=notes[0].id,filter=null;
 const $=id=>document.getElementById(id);
 const save=()=>localStorage.setItem('md_notes',JSON.stringify(notes));
+const tc=new Map();/* per-note cache: {text,tags,low}; recomputed only when that note's text changes */
+function tagsFor(n){let c=tc.get(n.id);if(!c||c.text!==n.text){c={text:n.text,tags:tagsOf(n.text),low:n.text.toLowerCase()};tc.set(n.id,c)}return c}
+let editing=true;try{editing=localStorage.getItem('md_edit')!=='0'}catch(e){}
+function setMode(on,focus){
+  editing=on;try{localStorage.setItem('md_edit',on?'1':'0')}catch(e){}
+  document.body.classList.toggle('read',!on);
+  $('mode').textContent=on?'👁 Read':'✏️ Edit';
+  if(on&&focus)$('ed').focus();
+}
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function tagsOf(t){
   const s=new Set();
@@ -72,26 +84,26 @@ function md(src){
 function render(full=true){
   const n=notes.find(x=>x.id===cur);
   if(full)$('ed').value=n.text;
-  const ts=tagsOf(n.text);
+  const ts=tagsFor(n).tags;
   $('tl').innerHTML=ts.length?ts.map(t=>tagBtn(t,filter===t)).join(''):'<span style="color:#999">No tags yet — type #tag</span>';
   $('prev').innerHTML=md(n.text);
   const q=$('search').value.toLowerCase();
   $('list').innerHTML='';
-  notes.filter(x=>(!filter||tagsOf(x.text).includes(filter))&&x.text.toLowerCase().includes(q)).forEach(x=>{
+  notes.filter(x=>{const c=tagsFor(x);return(!filter||c.tags.includes(filter))&&c.low.includes(q)}).forEach(x=>{
     const d=document.createElement('div');d.className='item'+(x.id===cur?' on':'');
     const title=(x.text.match(/^#\s+(.*)/m)||[,x.text.split('\n')[0]||'Untitled'])[1]||'Untitled';
-    d.innerHTML=`<b>${esc(title)}</b><small>${tagsOf(x.text).map(t=>'#'+t).join(' ')||'&nbsp;'}</small>`;
+    d.innerHTML=`<b>${esc(title)}</b><small>${tagsFor(x).tags.map(t=>'#'+t).join(' ')||'&nbsp;'}</small>`;
     d.onclick=()=>{cur=x.id;render()};$('list').appendChild(d)});
   if(filter)$('list').insertAdjacentHTML('afterbegin',`<div class="item" style="color:var(--ac)" onclick="filter=null;render(false)">Filter: #${esc(filter)} ✕ (clear)</div>`);
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tag]');if(t){const g=t.dataset.tag;filter=filter===g?null:g;render(false)}});
 $('ed').addEventListener('input',e=>{const n=notes.find(x=>x.id===cur);n.text=e.target.value;persist(n);render(false)});
 $('search').addEventListener('input',()=>render(false));
-$('new').onclick=()=>{const id=Date.now();const n={id,text:'# New note\n\n'};notes.unshift(n);cur=id;persist(n);render()};
+$('new').onclick=()=>{const id=Date.now();const n={id,text:'# New note\n\n'};notes.unshift(n);cur=id;persist(n);render();setMode(true,true)};
 $('del').onclick=()=>{
   const i=notes.findIndex(x=>x.id===cur);
   if(i<0||!confirm('Delete this note'+(dir?' and its .md file in the folder':'')+'?'))return;
-  const [gone]=notes.splice(i,1);
+  const [gone]=notes.splice(i,1);tc.delete(gone.id);
   if(timers[gone.id]){clearTimeout(timers[gone.id]);delete timers[gone.id];busy--}
   if(dir&&gone.file)enqueue(()=>dir.removeEntry(gone.file).catch(()=>{}));
   if(!notes.length)notes.push({id:Date.now(),text:''});
@@ -107,7 +119,7 @@ async function copyText(s){
   ta.remove();return ok;
 }
 $('cp').onclick=async()=>{
-  const ts=tagsOf(notes.find(x=>x.id===cur).text);
+  const ts=tagsFor(notes.find(x=>x.id===cur)).tags;
   if(!ts.length){flash('No tags');return}
   const out='*tags :* '+ts.map(t=>'#'+t).join(' ')+'\n\n---';
   flash(await copyText(out)?'Copied ✓':'Copy failed');
@@ -135,7 +147,11 @@ function fname(n){
   return f;
 }
 async function writeNote(n){
-  if(!dir||!n.text.trim())return;
+  if(!dir)return;
+  if(!n.text.trim()){/* cleared note: remove its stale file so old content can't come back */
+    if(n.file){try{await dir.removeEntry(n.file)}catch(e){if(e.name!=='NotFoundError')throw e}delete n.file;save()}
+    return;
+  }
   const f=fname(n);
   const w=await (await dir.getFileHandle(f,{create:true})).createWritable();
   await w.write(n.text);await w.close();
@@ -214,5 +230,8 @@ $('impf').onchange=async e=>{
   }
   status();
 })();
+$('mode').onclick=()=>setMode(!editing,true);
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='e'){e.preventDefault();setMode(!editing,true)}});
+setMode(editing,false);
 render();
 </script></body></html>
