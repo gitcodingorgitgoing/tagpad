@@ -55,6 +55,16 @@ It's also a **personal tag bank**. If you keep typing the same tags in similar s
 - Creating a new note switches you back to edit mode.
 - Tag pills still work in read mode, so you can filter by tag while browsing.
 
+
+## Focus Mode
+
+The new ◨ Focus button sits in the top bar next to "👁 Read" and "Copy tags". Clicking it hides the notes sidebar on the left and the rendered preview on the right. You're left with the tag bar and the raw markdown editor at full width. The button then changes to ◧ Show panels, which brings everything back. Ctrl+\ (Cmd+\ on Mac) does the same, and the app remembers your choice between sessions.
+
+If you click ✏️ Edit / 👁 Read while in focus mode, the editor swaps out for the full-width rendered note. So you can still read a note without leaving focus mode.
+
+The tag pills still work in focus mode, and clicking one still sets the sidebar filter.
+
+
 ## Getting started
 
 1. Download `index.html` (or whatever you named the file).
