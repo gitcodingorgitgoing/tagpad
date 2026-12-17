@@ -1,5 +1,7 @@
 # Read Me 
 
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/spiderdum9d)
+
 # 1.3 - 1.7 Responsive Design and More! 
 
 # Tagpad
@@ -108,10 +110,6 @@ These are known and planned for a future version:
 - Notes saved with Windows line endings (CRLF) may not render front matter or horizontal rules correctly.
 - If a file in your folder was edited outside Tagpad while the app had different text for it, reconnecting can create a `Title (2).md` copy.
 
-
-# Markdown Notepad
-
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/spiderdum9d)
 
 **A zero-install Markdown scratchpad that treats your `#tags` like first-class citizens, and saves your notes as real `.md` files.**
 
