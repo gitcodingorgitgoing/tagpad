@@ -10,6 +10,116 @@ Type `#tag` anywhere in a note and it becomes a clickable pill. Click a pill to 
 
 One HTML file. No install, no build step, no internet, no account. Double-click it and write.
 
+## UPDATE 1.3-1.7 (Responsive Design and more update) 
+
+# Tagpad
+
+**Take notes. Tag them as you go. Copy the tags when you're done.**
+
+Tagpad is a Markdown notepad that lives in a single HTML file. No install, no account, no server, no internet connection. Double-click the file and start writing. Anything you type as `#tag` turns into a clickable pill, so you can filter your notes by tag in one click.
+
+It was built for a simple workflow: you take notes (book notes, study notes, chat logs, research) and drop `#tags` wherever they occur to you. When you're done, one button copies every tag from the note in a tidy block you can paste at the top of the note in Obsidian or any other Markdown app.
+
+![Tagpad showing a tag bar, note list and live preview](docs/screenshot.png)
+
+## Why Tagpad
+
+- **Zero setup.** One file. Open it in your browser and you're writing.
+- **Private by design.** Nothing is sent anywhere. Your notes stay on your device.
+- **Tags without ceremony.** Type `#tag` anywhere in the text. No menus, no tag manager.
+- **Plays well with Obsidian and plain Markdown.** Optionally save every note as a normal `.md` file in a folder you choose.
+- **Works at any window size.** From a wide desktop to a phone-sized window.
+
+## Quick start
+
+1. Download `tagpad.html` from this repository.
+2. Open it in Chrome, Edge, Brave, Firefox or Safari.
+3. Click **+** to create a note and start typing. Write `#ideas` anywhere and it becomes a pill.
+
+Tip: bookmark the file, and always open it from the same place. Browsers keep notes per file location (see [Where your notes live](#where-your-notes-live)).
+
+## Features
+
+- **Live preview** beside the editor, with clickable tag pills.
+- **Tag bar and filtering.** Every tag in the open note is shown above the editor. Click a pill to filter the note list by that tag, and click again to clear it.
+- **Copy tags.** Copies the note's tags as a ready-to-paste block:
+  ```
+  *tags :* #ideas #reading #later
+
+  ---
+  ```
+- **Search** across all notes.
+- **Edit / Read mode** for writing versus just reading (`Ctrl+E`).
+- **Focus mode** hides the sidebar and preview so only the editor and tag bar remain (`Ctrl+\`).
+- **Pin notes.** Pinned notes are grouped at the bottom of the list and marked with a pin.
+- **Reorder notes** with the ▲ ▼ buttons or `Alt+Q` / `Alt+W`. Pinned notes move among pinned notes, normal notes among normal notes. Your order is remembered.
+- **Save as `.md` files** in a folder you pick (Chrome, Edge, Brave).
+- **Export / Import** all notes as a JSON backup, including pins and order.
+- **Responsive layout.** The toolbar wraps and shrinks to icons, editor and preview stack on narrow windows, and the notes list becomes a slide-in drawer on phone-sized windows.
+- **Built-in changelog note** so you can see what's new without leaving the app.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+E` (`Cmd+E` on Mac) | Toggle Edit / Read mode |
+| `Ctrl+\` (`Cmd+\` on Mac) | Toggle Focus mode |
+| `Alt+Q` | Move the open note up |
+| `Alt+W` | Move the open note down |
+| `Esc` | Close the notes drawer (narrow windows) |
+
+`Ctrl+W` and `Ctrl+Q` are reserved by browsers (close tab, quit), so Tagpad uses `Alt` for moving notes.
+
+## Where your notes live
+
+| Option | What happens | Best for |
+|---|---|---|
+| **Browser storage** (default) | Notes are stored inside your browser for that file's location. | Quick use |
+| **Folder** (button in the sidebar) | Every note is also saved as `Title.md` in a folder you choose, and notes already in that folder are loaded. | Obsidian vaults, plain-text backups, syncing with other tools |
+| **Export / Import** | Download or restore all notes as one JSON file. | Backups and moving between browsers |
+
+Things worth knowing:
+
+- Browser storage can be cleared by your browser or by clearing site data. **Use Folder or Export regularly** for notes you care about.
+- Browsers keep notes **per file location**. If you move or rename `tagpad.html`, or open it from a different folder, you may see an empty notepad. Move the file back, or restore with Export / Import.
+- In folder mode Tagpad **writes, renames and deletes `.md` files** in that folder. Deleting a note, or clearing all of its text, removes its file. Try it on a test folder or a copy first before pointing it at a vault you care about.
+- After you restart your browser it will ask you to reconnect the folder. Click **Folder** again and approve.
+- Pins and manual order are not stored inside the `.md` files (so your notes stay clean). Tagpad remembers them by file name.
+
+## Tags
+
+- Write `#tag` anywhere. Tags can contain letters, numbers, `_`, `-` and `/`, and need at least one letter (so `#1` is not a tag).
+- Tags inside code blocks and inline code are ignored.
+- Tags listed in YAML front matter (`tags: [a, b]` or a `- a` list) are picked up too, and the front matter is hidden in the preview.
+- Use **Copy tags** at the end of a note to collect them in one block.
+
+## Markdown support
+
+Supported: headings, **bold**, *italic*, `inline code`, fenced code blocks, links, blockquotes, bullet lists, task lists (`- [ ]` / `- [x]`) and horizontal rules.
+
+Not supported yet: images, tables, numbered lists, strikethrough and `[[wikilinks]]`. Your text is never changed, they just won't render in the preview.
+
+## Browser support
+
+- Core app: any modern browser (Chrome, Edge, Brave, Firefox, Safari).
+- Saving to a folder: Chromium-based browsers only (Chrome, Edge, Brave). Other browsers can use Export / Import.
+- The responsive toolbar uses CSS container queries (Chrome 105+, Safari 16+, Firefox 110+).
+
+## Privacy
+
+Tagpad makes no network requests. There is no analytics, no account and no server. Your notes are stored in your browser and, if you choose, in a folder on your own disk.
+
+## Known limitations
+
+These are known and planned for a future version:
+
+- A crafted link in a note (`[x](https://a" onmouseover="...)`) can inject an HTML attribute into the preview. It only matters if you open `.md` files from untrusted sources.
+- A `#tag` written inside inline code can still show as a pill in the preview (the tag bar ignores it correctly).
+- Notes saved with Windows line endings (CRLF) may not render front matter or horizontal rules correctly.
+- If a file in your folder was edited outside Tagpad while the app had different text for it, reconnecting can create a `Title (2).md` copy.
+
+
+
 ---
 
 ## Why this exists
