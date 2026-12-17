@@ -1,6 +1,6 @@
 # Read Me 
 
-#1.3 - 1.7 Responsive Design and More! 
+# 1.3 - 1.7 Responsive Design and More! 
 
 # Tagpad
 
