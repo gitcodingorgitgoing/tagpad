@@ -1,8 +1,15 @@
 # Changelog 
 
-# Changelog
-
 All notable changes to Tagpad. Newest first.
+
+## [1.10] - 2026-12-20
+Added
+Launch dialog. Every time Tagpad opens (once a notes folder has been used before) a box asks whether to reconnect to the same folder, choose another folder, or continue with Not now. Esc also means "Not now", and Tab stays inside the box.
+A tick box, "Ask me every time I open Tagpad", turns the dialog off. Tagpad then goes back to reconnecting on its own when the browser still allows it.
+Changed
+Tagpad no longer reconnects silently at launch by default. Your notes in the browser stay available while the box is open.
+Fixed
+In Visual mode, pressing End on a line that ends with a tag pill no longer sends your typing into the next paragraph.
 
 ## [1.9] - 2026-12-19
 
