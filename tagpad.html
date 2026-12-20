@@ -33,13 +33,32 @@ textarea{flex:1;min-width:0;min-height:0;background:var(--bg);color:var(--tx);bo
 #prev a{color:var(--ac)}
 #foot{padding:10px;border-top:1px solid var(--bd);font-size:12px;color:var(--mut);line-height:1.4}
 #foot .row{display:flex;gap:6px;margin-top:8px}#foot button{flex:1;padding:5px 6px;font-size:12px}
-body.read textarea{display:none}
-body.read #prev{padding:24px max(24px,calc((100% - 780px)/2))}
-#mode,#focus{flex:none;white-space:nowrap}
+body.read textarea,body.vis textarea{display:none}
+body.read #prev,body.vis #prev{padding:24px max(24px,calc((100% - 780px)/2))}
+#focus{flex:none;white-space:nowrap}
+/* joined button groups (view switch, pin + move) */
+.grp{display:inline-flex;flex:none}
+.grp button{border-radius:0;margin-left:-1px}
+.grp button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.grp button:last-child{border-radius:0 6px 6px 0}
+.grp button:hover,.grp button.on{position:relative;z-index:1}
+.grp button.on{background:var(--ac);border-color:var(--ac);color:#111}
+/* Visual mode: formatting bar + editable preview */
+#fmt{display:none;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--bd);background:var(--bg2)}
+body.vis #fmt{display:flex}
+#fmt button{padding:3px 9px;min-width:32px}
+#fmt .sep{width:1px;align-self:stretch;background:var(--bd);margin:2px 4px}
+#vwarn{padding:8px 12px;font-size:13px;color:#fbbf24;background:rgba(251,191,36,.1);border-bottom:1px solid var(--bd)}
+#vwarn[hidden]{display:none}
+#prev[contenteditable=true]{outline:0;caret-color:var(--ac)}
+body.vis #prev{box-shadow:inset 0 0 0 1px rgba(167,139,250,.25)}
 #up,#dn{flex:none;padding:6px 8px}
 button:disabled{opacity:.35;cursor:default}button:disabled:hover{border-color:var(--bd)}
+/* Tags only: hide every button except the one that brings them back */
+body.nobtn button:not(#hide),body.nobtn #fmt,body.nobtn #foot .row{display:none}
+body.nobtn #hide{opacity:.6}body.nobtn #hide:hover{opacity:1}
 body.focus #side{display:none}
-body.focus:not(.read) #prev{display:none}
+body.focus:not(.read):not(.vis) #prev{display:none}
 body.focus textarea{border-right:0}
 /* ---- Responsive ----
    Component-level (toolbar, panes) uses container queries on #main, so it reacts to the space
@@ -51,6 +70,7 @@ body.focus textarea{border-right:0}
 }
 @container (max-width:520px){
   #bar{padding:6px 8px}
+  #fmt{padding:6px 8px}
   #acts button .lb{display:none}
   #acts #cp.flash .lb{display:inline}
 }
@@ -66,23 +86,23 @@ body.focus textarea{border-right:0}
 @media (prefers-reduced-motion:reduce){#side{transition:none}}
 </style></head><body>
 <div id="side"><header><input id="search" placeholder="Search notes..."><button id="new" title="New note">+</button><button id="del" title="Delete current note">🗑</button></header><div id="list"></div><div id="foot"><div id="st"></div><div class="row"><button id="fold" title="Save every note as a .md file in a folder you choose">📁 Folder</button><button id="exp">Export</button><button id="imp">Import</button></div><input type="file" id="impf" accept=".json,application/json" hidden></div></div>
-<div id="main"><div id="bar"><button id="menu" title="Show notes list" aria-label="Show notes list">☰</button><div id="tl"></div><div id="acts"><button id="pin" title="Pin this note to the top of the list"></button><button id="up" title="Move note up (Alt+Q)">▲</button><button id="dn" title="Move note down (Alt+W)">▼</button><button id="focus" title="Hide sidebar and preview (Ctrl+\)"></button><button id="mode" title="Toggle edit / read mode (Ctrl+E)"></button><button id="cp" title="Copy this note's tags as: *tags :* #a #b, blank line, ---">Copy tags</button></div></div><div id="panes"><textarea id="ed" placeholder="Write markdown... use #tags anywhere"></textarea><div id="prev"></div></div></div>
+<div id="main"><div id="bar"><button id="menu" title="Show notes list" aria-label="Show notes list">☰</button><div id="tl"></div><div id="acts"><div class="grp" id="seg" role="group" aria-label="View mode"><button id="m-edit" title="Edit the markdown with a live preview beside it (Ctrl+E)" aria-label="Edit" aria-pressed="false"><span aria-hidden="true">✏️</span><span class="lb"> Edit</span></button><button id="m-vis" title="Edit the preview directly (Ctrl+Shift+E)" aria-label="Visual" aria-pressed="false"><span aria-hidden="true">✍</span><span class="lb"> Visual</span></button><button id="m-read" title="Read only (Ctrl+E)" aria-label="Read" aria-pressed="false"><span aria-hidden="true">👁</span><span class="lb"> Read</span></button></div><button id="focus" title="Hide the sidebar and preview (Ctrl+\)"></button><div class="grp"><button id="pin" title="Pin this note (pinned notes stay at the bottom of the list)"></button><button id="up" title="Move note up (Alt+Q)">▲</button><button id="dn" title="Move note down (Alt+W)">▼</button></div><button id="cp" title="Copy this note's tags as: *tags :* #a #b, blank line, ---"></button><button id="hide" aria-pressed="false"></button></div></div><div id="fmt" role="toolbar" aria-label="Formatting"><button data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button><button data-cmd="code" title="Inline code">&lt;/&gt;</button><button data-cmd="link" title="Link (select text first)">🔗</button><span class="sep"></span><button data-cmd="h1" title="Heading 1">H1</button><button data-cmd="h2" title="Heading 2">H2</button><button data-cmd="h3" title="Heading 3">H3</button><button data-cmd="p" title="Normal paragraph">¶</button><span class="sep"></span><button data-cmd="ul" title="Bullet list">• List</button><button data-cmd="quote" title="Quote">❝</button><button data-cmd="hr" title="Divider">―</button></div><div id="vwarn" hidden>This note has formatting Visual mode can't safely edit, so it is read-only here. Switch to Edit to change it.</div><div id="panes"><textarea id="ed" placeholder="Write markdown... use #tags anywhere"></textarea><div id="prev"></div></div></div>
 <div id="scrim"></div>
 <script>
 let notes;try{notes=JSON.parse(localStorage.getItem('md_notes')||'null')}catch(e){}
 if(!Array.isArray(notes)||!notes.length)notes=[{id:1,text:""}];
-const CHANGELOG="# Tagpad changelog\n\n#tagpad #changelog\n\n## v1.7\n- Responsive layout: the toolbar wraps instead of running off the edge, and Pin, Focus, Read and Copy tags shrink to icons when space is tight.\n- Editor and preview stack on narrow windows instead of squeezing side by side.\n- On phone-sized windows the notes list becomes a slide-in drawer opened with the menu button (Esc or a tap outside closes it).\n- The sidebar width now scales with the window, and long words or code no longer push the page wider.\n\n## v1.6\n- Ships with this changelog as a built-in note. It is added once on first launch; delete it whenever you like and it stays gone.\n\n## v1.5\n- Alt+Q moves the open note up and Alt+W moves it down. They work while typing and follow the same rules as the up and down buttons.\n- Button tooltips now show the shortcuts.\n\n## v1.4\n- Pinned notes now sit at the bottom of the sidebar list, still marked with a pin.\n- Up and down buttons in the top bar reorder the open note by hand. Pinned notes only move among pinned notes, and normal notes only among normal notes. Pin or unpin a note to move it between the groups.\n- A button is greyed out when the note is already first or last in its group.\n- Your manual order is saved. In folder mode it is remembered by file name and restored when you reconnect the folder. Files that show up for the first time go to the top.\n- Importing a JSON backup no longer reverses the order of your notes.\n\n## v1.3\n- Pin button: Pin / Unpin in the top bar pins the open note.\n- Pins are remembered by file name in folder mode, so your .md files stay clean for Obsidian.\n- JSON export includes pins and import restores them. Older backups import fine with nothing pinned.\n\n## v1.2\n- Focus mode: the Focus button (or Ctrl+\\) hides the sidebar and the preview, leaving the markdown editor and the tag bar. In Read mode it shows the full-width preview instead. Your choice is remembered.\n\n## v1.1\n- Edit / Read mode: the button (or Ctrl+E) switches between editing and just reading. Your choice is remembered, and a new note switches back to Edit.\n- Fix: clearing a note now deletes its old .md file from the folder, so the old text no longer comes back when you reconnect.\n- Performance: tags and search text are cached per note and only recomputed when that note changes.\n\n---\n\n## Keyboard shortcuts\n- Ctrl+E: toggle Edit / Read mode\n- Ctrl+\\: toggle Focus mode\n- Alt+Q: move the open note up\n- Alt+W: move the open note down\n";
+const CHANGELOG="# Tagpad changelog\n\n#tagpad #changelog\n\n## v1.9\n- Tags only: a new button (or Alt+H) hides every other button so just the tags and your notes remain. Click it again, or press Alt+H, to bring the buttons back. The keyboard shortcuts keep working, and the setting is remembered.\n- Deleted notes are kept: with a notes folder connected, deleting a note (or clearing all of its text) moves its .md file into a \".trashtagpad\" folder inside your notes folder instead of erasing it. The folder is created the first time it is needed, and each file is stamped with the date and time. To restore a note, move it back out and rename it.\n- Without a connected folder, deleting is still permanent, and the confirmation says so.\n\n## v1.8\n- Visual mode: edit the rendered preview directly. A new Edit / Visual / Read switch replaces the single Edit / Read button, and Visual mode adds a formatting bar (bold, italic, code, link, headings, list, quote, divider).\n- Everything you do is saved back as normal markdown. Only the parts you change are rewritten, so the rest of the note stays exactly as it was. A note with formatting Visual mode can't safely edit stays read-only there and shows a notice; edit it in Edit mode.\n- Typed #tags turn into pills when you click away, task checkboxes can be ticked directly, and pasting inserts plain text.\n- Toolbar regrouped: view switch, Focus, then Pin with the up and down buttons, then Copy tags. The Pin tooltip now correctly says pinned notes stay at the bottom.\n- Ctrl+E still toggles Read; Ctrl+Shift+E switches between Edit and Visual.\n- Code blocks no longer get empty paragraphs around them in the preview.\n\n## v1.7\n- Responsive layout: the toolbar wraps instead of running off the edge, and Pin, Focus, Read and Copy tags shrink to icons when space is tight.\n- Editor and preview stack on narrow windows instead of squeezing side by side.\n- On phone-sized windows the notes list becomes a slide-in drawer opened with the menu button (Esc or a tap outside closes it).\n- The sidebar width now scales with the window, and long words or code no longer push the page wider.\n\n## v1.6\n- Ships with this changelog as a built-in note. It is added once on first launch; delete it whenever you like and it stays gone.\n\n## v1.5\n- Alt+Q moves the open note up and Alt+W moves it down. They work while typing and follow the same rules as the up and down buttons.\n- Button tooltips now show the shortcuts.\n\n## v1.4\n- Pinned notes now sit at the bottom of the sidebar list, still marked with a pin.\n- Up and down buttons in the top bar reorder the open note by hand. Pinned notes only move among pinned notes, and normal notes only among normal notes. Pin or unpin a note to move it between the groups.\n- A button is greyed out when the note is already first or last in its group.\n- Your manual order is saved. In folder mode it is remembered by file name and restored when you reconnect the folder. Files that show up for the first time go to the top.\n- Importing a JSON backup no longer reverses the order of your notes.\n\n## v1.3\n- Pin button: Pin / Unpin in the top bar pins the open note.\n- Pins are remembered by file name in folder mode, so your .md files stay clean for Obsidian.\n- JSON export includes pins and import restores them. Older backups import fine with nothing pinned.\n\n## v1.2\n- Focus mode: the Focus button (or Ctrl+\\) hides the sidebar and the preview, leaving the markdown editor and the tag bar. In Read mode it shows the full-width preview instead. Your choice is remembered.\n\n## v1.1\n- Edit / Read mode: the button (or Ctrl+E) switches between editing and just reading. Your choice is remembered, and a new note switches back to Edit.\n- Fix: clearing a note now deletes its old .md file from the folder, so the old text no longer comes back when you reconnect.\n- Performance: tags and search text are cached per note and only recomputed when that note changes.\n\n---\n\n## Keyboard shortcuts\n- Ctrl+E: toggle Edit / Read mode\n- Ctrl+Shift+E: switch between Edit and Visual\n- Ctrl+\\: toggle Focus mode\n- Alt+Q: move the open note up\n- Alt+W: move the open note down\n- Alt+H: hide or show all the buttons (tags only)\n";
 /* built-in changelog note: added once; a browser-only copy is refreshed when the version changes */
 try{
-  const had=localStorage.getItem('md_seed16')||localStorage.getItem('md_seed17');
-  if(localStorage.getItem('md_seed17')!=='1'){
+  const had=['md_seed16','md_seed17','md_seed18','md_seed19'].some(k=>localStorage.getItem(k));
+  if(localStorage.getItem('md_seed19')!=='1'){
     const ex=notes.find(n=>/^# Tagpad changelog/.test(n.text));
     if(ex){if(!ex.file)ex.text=CHANGELOG}
     else if(!had){
       if(notes.length===1&&!notes[0].text.trim())notes=[];
       notes.unshift({id:Date.now(),text:CHANGELOG});
     }
-    localStorage.setItem('md_seed17','1');localStorage.setItem('md_notes',JSON.stringify(notes));
+    localStorage.setItem('md_seed19','1');localStorage.setItem('md_notes',JSON.stringify(notes));
   }
 }catch(e){}
 let cur=notes[0].id,filter=null;
@@ -96,19 +116,33 @@ const closeNav=()=>document.body.classList.remove('nav');
 let vlist=[];/* sidebar order as last rendered */
 const tc=new Map();/* per-note cache: {text,tags,low}; recomputed only when that note's text changes */
 function tagsFor(n){let c=tc.get(n.id);if(!c||c.text!==n.text){c={text:n.text,tags:tagsOf(n.text),low:n.text.toLowerCase()};tc.set(n.id,c)}return c}
-let editing=true;try{editing=localStorage.getItem('md_edit')!=='0'}catch(e){}
+let view='split',lastEdit='split';/* view: 'split' = Edit (markdown + preview), 'vis' = Visual (editable preview), 'read' */
+try{const sv=localStorage.getItem('md_view');view=(sv==='vis'||sv==='read'||sv==='split')?sv:(localStorage.getItem('md_edit')==='0'?'read':'split');if(view!=='read')lastEdit=view}catch(e){}
 let focused=false;try{focused=localStorage.getItem('md_focus')==='1'}catch(e){}
+let booting=true;/* while true, setters only apply a setting and never write it back to storage */
+let nobtn=false;try{nobtn=localStorage.getItem('md_nobtn')==='1'}catch(e){}
+function setNoBtn(on){
+  nobtn=on;if(!booting)try{localStorage.setItem('md_nobtn',on?'1':'0')}catch(e){}
+  document.body.classList.toggle('nobtn',on);
+  lab($('hide'),on?'⚙':'🏷',on?'Show buttons':'Tags only');
+  $('hide').setAttribute('aria-pressed',on);
+  $('hide').title=on?'Show all the buttons again (Alt+H)':'Hide every button so only the tags show (Alt+H)';
+}
 function setFocus(on){
-  focused=on;try{localStorage.setItem('md_focus',on?'1':'0')}catch(e){}
+  focused=on;if(!booting)try{localStorage.setItem('md_focus',on?'1':'0')}catch(e){}
   document.body.classList.toggle('focus',on);
   lab($('focus'),on?'◧':'◨',on?'Show panels':'Focus');
 }
-function setMode(on,focus){
-  editing=on;try{localStorage.setItem('md_edit',on?'1':'0')}catch(e){}
-  document.body.classList.toggle('read',!on);
-  lab($('mode'),on?'👁':'✏️',on?'Read':'Edit');
-  if(on&&focus)$('ed').focus();
+function setView(v,focus){
+  view=v;if(v!=='read')lastEdit=v;
+  if(!booting)try{localStorage.setItem('md_view',v);localStorage.setItem('md_edit',v==='read'?'0':'1')}catch(e){}
+  document.body.classList.toggle('read',v==='read');document.body.classList.toggle('vis',v==='vis');
+  [['m-edit','split'],['m-vis','vis'],['m-read','read']].forEach(([id,k])=>{$(id).classList.toggle('on',v===k);$(id).setAttribute('aria-pressed',v===k)});
+  if(v==='vis')try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
+  if(focus)focusPane();
 }
+function focusPane(){if(view==='split')$('ed').focus();else if(view==='vis'&&$('prev').isContentEditable)$('prev').focus()}
+function go(v){setView(v,false);render(false);focusPane()}
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function tagsOf(t){
   const s=new Set();
@@ -120,32 +154,118 @@ function tagsOf(t){
   for(const m of t.matchAll(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu))s.add(m[2]);
   return [...s];
 }
-function tagBtn(t,sel){return `<a class="tag${sel?' sel':''}" data-tag="${esc(t)}">#${esc(t)}</a>`}
-function md(src){
-  let blocks=[];src=src.replace(/^---\n[\s\S]*?\n---\n?/,'');
-  src=src.replace(/```(\w*)\n([\s\S]*?)```/g,(_,l,c)=>{blocks.push('<pre><code>'+esc(c)+'</code></pre>');return '\u0000'+(blocks.length-1)+'\u0000'});
+function tagBtn(t,sel,ed){return `<a class="tag${sel?' sel':''}"${ed?' contenteditable="false"':''} data-tag="${esc(t)}">#${esc(t)}</a>`}
+function md(src,tg){/* tg = tagged for Visual mode: each block remembers its source line (data-s) */
+  let blocks=[],raws=[];
+  const fm=(src.match(/^---\n[\s\S]*?\n---\n?/)||[''])[0];src=src.slice(fm.length);
+  src=src.replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>{raws.push(m);blocks.push('<pre><code'+(tg?' contenteditable="plaintext-only"':'')+'>'+esc(c)+'</code></pre>');return '\u0000'+(blocks.length-1)+'\u0000'});
+  const lines=src.split('\n');
+  if(tg)ps={fm,raw:lines.map(x=>x.replace(/\u0000(\d+)\u0000/g,(_,k)=>raws[k])),base:{},ok:true};
   let out=[],inList=false;
-  for(let line of src.split('\n')){
+  lines.forEach((line,i)=>{
+    const A=tg?' data-s="'+i+'"':'';
     let l=esc(line),m;
     l=l.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>')
        .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank">$1</a>')
-       .replace(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu,(x,a,t)=>a+tagBtn(t,filter===t));
-    if(m=l.match(/^(#{1,6})\s+(.*)/)){close();out.push(`<h${m[1].length}>${m[2]}</h${m[1].length}>`)}
-    else if(m=l.match(/^\s*[-*]\s+\[( |x)\]\s+(.*)/i)){open();out.push(`<li style="list-style:none"><input type=checkbox disabled ${m[1]!=' '?'checked':''}> ${m[2]}</li>`)}
-    else if(m=l.match(/^\s*[-*]\s+(.*)/)){open();out.push(`<li>${m[1]}</li>`)}
-    else if(m=l.match(/^&gt;\s?(.*)/)){close();out.push(`<blockquote>${m[1]}</blockquote>`)}
-    else if(/^---+$/.test(l)){close();out.push('<hr>')}
-    else{close();out.push(l.trim()?`<p>${l}</p>`:'')}
-  }
+       .replace(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu,(x,a,t)=>a+tagBtn(t,filter===t,tg));
+    if(m=l.match(/^\u0000(\d+)\u0000$/)){close();out.push(blocks[m[1]].replace('<pre>','<pre'+A+'>'))}
+    else if(m=l.match(/^(#{1,6})\s+(.*)/)){close();out.push(`<h${m[1].length}${A}>${m[2]}</h${m[1].length}>`)}
+    else if(m=l.match(/^\s*[-*]\s+\[( |x)\]\s+(.*)/i)){open();out.push(`<li style="list-style:none"${A}><input type=checkbox${tg?' contenteditable="false"':' disabled'}${m[1]!=' '?' checked':''}> ${m[2]}</li>`)}
+    else if(m=l.match(/^\s*[-*]\s+(.*)/)){open();out.push(`<li${A}>${m[1]}</li>`)}
+    else if(m=l.match(/^&gt;\s?(.*)/)){close();out.push(`<blockquote${A}>${m[1]}</blockquote>`)}
+    else if(/^---+$/.test(l)){close();out.push(`<hr${A}>`)}
+    else{close();out.push(l.trim()?`<p${A}>${l}</p>`:'')}
+  });
   close();function open(){if(!inList){out.push('<ul>');inList=true}}function close(){if(inList){out.push('</ul>');inList=false}}
   return out.join('\n').replace(/\u0000(\d+)\u0000/g,(_,i)=>blocks[i]);
 }
-function render(full=true){
+
+/* ---------- Visual mode: turn the edited preview back into markdown ----------
+   Every rendered block remembers the source line it came from. When the preview changes we rebuild the
+   note line by line: blocks you did not touch keep their ORIGINAL markdown exactly (front matter,
+   unsupported syntax, spacing); only edited or new blocks are re-written from what you see. */
+let ps={fm:'',raw:[],base:{},ok:true},dirty=false;
+const BLK=/^(P|DIV|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE|HR)$/;
+function mark(m,s){const k=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return k[2]?k[1]+m+k[2]+m+k[3]:s}
+function inlOne(c){
+  if(c.nodeType===3)return c.nodeValue.replace(/\u00a0/g,' ').replace(/[\r\n]+/g,' ');
+  if(c.nodeType!==1)return '';
+  const t=c.tagName;
+  if(t==='BR')return c.nextSibling?' ':'';
+  if(t==='INPUT')return '';
+  if(t==='B'||t==='STRONG')return mark('**',inl(c));
+  if(t==='I'||t==='EM')return mark('*',inl(c));
+  if(t==='CODE')return c.textContent?'`'+c.textContent+'`':'';
+  if(t==='A'&&c.dataset.tag!=null)return c.textContent;
+  if(t==='A')return '['+inl(c)+']('+(c.getAttribute('href')||'')+')';
+  return inl(c);
+}
+const inl=n=>[...n.childNodes].map(inlOne).join('');
+function blockMd(el){
+  const t=el.tagName;
+  if(t==='PRE'){
+    const lang=((ps.raw[+el.dataset.s]||'').match(/```(\w*)/)||[0,''])[1];
+    let c=el.textContent;if(!c.endsWith('\n'))c+='\n';
+    return '```'+lang+'\n'+c+'```';
+  }
+  if(t==='HR')return '---';
+  if(/^H[1-6]$/.test(t)){const x=inl(el).trim();return x?'#'.repeat(+t[1])+' '+x:''}
+  if(t==='LI'){const cb=[...el.children].find(k=>k.tagName==='INPUT'&&k.type==='checkbox');return (cb?'- ['+(cb.checked?'x':' ')+'] ':'- ')+inl(el).trim()}
+  if(t==='BLOCKQUOTE'){const x=inl(el).trim();return x?'> '+x:''}
+  return inl(el).trim();
+}
+function blocksOf(root){
+  const res=[];let buf='';
+  const flush=()=>{if(buf.trim())res.push({el:null,md:buf.trim()});buf=''};
+  const go=(node,q)=>{
+    for(const c of node.childNodes){
+      if(c.nodeType===1&&BLK.test(c.tagName)){
+        flush();const t=c.tagName,pre=q&&t!=='BLOCKQUOTE'?'> ':'';
+        if(t==='UL'||t==='OL'){for(const li of c.children)if(li.tagName==='LI')res.push({el:li,md:pre+blockMd(li),li:true})}
+        else if((t==='P'||t==='DIV'||t==='BLOCKQUOTE')&&[...c.children].some(k=>BLK.test(k.tagName)))go(c,q||t==='BLOCKQUOTE');
+        else res.push({el:c,md:pre+blockMd(c)});
+      }else buf+=inlOne(c);
+    }
+    flush();
+  };
+  go(root,false);return res;
+}
+function prevToMd(){
+  const raw=ps.raw,lines=[],seen=new Set();
+  let f=0;while(f<raw.length&&!raw[f].trim())f++;
+  for(let i=0;i<f;i++)lines.push(raw[i]);
+  const bl=blocksOf($('prev'));
+  bl.forEach((b,k)=>{
+    const idx=b.el&&b.el.dataset&&b.el.dataset.s!==undefined?+b.el.dataset.s:-1;
+    const first=idx>=0&&!seen.has(idx);if(idx>=0)seen.add(idx);
+    if(first){
+      lines.push(b.md===ps.base[idx]?raw[idx]:b.md);
+      for(let j=idx+1;j<raw.length&&!raw[j].trim();j++)lines.push(raw[j]);
+    }else{lines.push(b.md);if(b.md&&(!b.li||!(bl[k+1]&&bl[k+1].li)))lines.push('')}
+  });
+  return ps.fm+lines.join('\n');
+}
+function prepPrev(n){
+  const p=$('prev');dirty=false;
+  if(view!=='vis'){p.contentEditable='false';$('vwarn').hidden=true;return}
+  if(!p.firstElementChild)p.innerHTML='<p><br></p>';
+  ps.base={};p.querySelectorAll('[data-s]').forEach(e=>{ps.base[e.dataset.s]=blockMd(e)});
+  /* safety net: if untouched content does not turn back into exactly the same markdown, don't allow edits */
+  ps.ok=!n.text.trim()||prevToMd()===n.text;
+  p.contentEditable=ps.ok?'true':'false';$('vwarn').hidden=ps.ok;
+}
+function onPrevInput(){
+  if(view!=='vis'||!ps.ok)return;
+  const n=notes.find(x=>x.id===cur),t=prevToMd();
+  if(t===n.text)return;
+  n.text=t;dirty=true;persist(n);$('ed').value=t;render(false,true);
+}
+function render(full=true,keep=false){
   const n=notes.find(x=>x.id===cur);
   if(full)$('ed').value=n.text;
   const ts=tagsFor(n).tags;
   $('tl').innerHTML=ts.length?ts.map(t=>tagBtn(t,filter===t)).join(''):'<span style="color:#999">No tags yet — type #tag</span>';
-  $('prev').innerHTML=md(n.text);
+  if(!keep){$('prev').innerHTML=md(n.text,view==='vis');prepPrev(n)}
   lab($('pin'),'📌',n.pinned?'Unpin':'Pin');
   const q=$('search').value.toLowerCase();
   $('list').innerHTML='';
@@ -161,16 +281,16 @@ function render(full=true){
     d.onclick=()=>{cur=x.id;closeNav();render()};$('list').appendChild(d)});
   if(filter)$('list').insertAdjacentHTML('afterbegin',`<div class="item" style="color:var(--ac)" onclick="filter=null;render(false)">Filter: #${esc(filter)} ✕ (clear)</div>`);
 }
-document.addEventListener('click',e=>{const t=e.target.closest('[data-tag]');if(t){const g=t.dataset.tag;filter=filter===g?null:g;render(false)}});
+document.addEventListener('click',e=>{if($('prev').isContentEditable&&e.target.closest('#prev'))return;const t=e.target.closest('[data-tag]');if(t){const g=t.dataset.tag;filter=filter===g?null:g;render(false)}});
 $('ed').addEventListener('input',e=>{const n=notes.find(x=>x.id===cur);n.text=e.target.value;persist(n);render(false)});
 $('search').addEventListener('input',()=>render(false));
-$('new').onclick=()=>{const id=Date.now();const n={id,text:'# New note\n\n'};notes.unshift(n);cur=id;persist(n);closeNav();render();setMode(true,true)};
+$('new').onclick=()=>{const id=Date.now();const n={id,text:'# New note\n\n'};notes.unshift(n);cur=id;persist(n);closeNav();if(view==='read')setView(lastEdit);render();focusPane()};
 $('del').onclick=()=>{
   const i=notes.findIndex(x=>x.id===cur);
-  if(i<0||!confirm('Delete this note'+(dir?' and its .md file in the folder':'')+'?'))return;
+  if(i<0||!confirm(dir?'Delete this note?\n\nIts .md file will be moved to the ".trashtagpad" folder inside your notes folder.':'Delete this note?\n\nIt will be removed permanently. (Connect a folder to keep deleted notes in a ".trashtagpad" folder.)'))return;
   const [gone]=notes.splice(i,1);tc.delete(gone.id);
   if(timers[gone.id]){clearTimeout(timers[gone.id]);delete timers[gone.id];busy--}
-  if(dir&&gone.file)enqueue(()=>dir.removeEntry(gone.file).catch(()=>{}));
+  if(dir)enqueue(()=>trashNote(gone.file,gone.text));
   if(!notes.length)notes.push({id:Date.now(),text:''});
   cur=notes[Math.min(i,notes.length-1)].id;
   save();render();
@@ -211,10 +331,27 @@ function fname(n){
   while(notes.some(x=>x!==n&&x.file&&x.file.toLowerCase()===f.toLowerCase()))f=b+' ('+(i++)+').md';
   return f;
 }
+/* Deleted (or fully cleared) notes are moved into a ".trashtagpad" folder inside the notes folder instead of being erased.
+   The folder is created the first time it is needed. */
+async function trashNote(file,text){
+  if(!dir)return;
+  let body=text;
+  if(!(body&&body.trim())&&file){try{body=await (await (await dir.getFileHandle(file)).getFile()).text()}catch(e){body=''}}
+  if(body&&body.trim()){
+    const td=await dir.getDirectoryHandle('.trashtagpad',{create:true});
+    const base=(file||titleOf(text||body).replace(/[\\\/:*?"<>|#^\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,80)||'Untitled').replace(/\.md$/i,'');
+    const d=new Date(),p=x=>String(x).padStart(2,'0');
+    const stamp=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'.'+p(d.getMinutes())+'.'+p(d.getSeconds());
+    let name=base+' (deleted '+stamp+').md',i=2;
+    for(;;){try{await td.getFileHandle(name);name=base+' (deleted '+stamp+') ('+(i++)+').md'}catch(e){break}}
+    const w=await (await td.getFileHandle(name,{create:true})).createWritable();await w.write(body);await w.close();
+  }
+  if(file){try{await dir.removeEntry(file)}catch(e){if(e.name!=='NotFoundError')throw e}}
+}
 async function writeNote(n){
   if(!dir)return;
-  if(!n.text.trim()){/* cleared note: remove its stale file so old content can't come back */
-    if(n.file){try{await dir.removeEntry(n.file)}catch(e){if(e.name!=='NotFoundError')throw e}delete n.file;save()}
+  if(!n.text.trim()){/* cleared note: move its file to the trash so the old text can't come back (and isn't lost) */
+    if(n.file){await trashNote(n.file,'');delete n.file;save()}
     return;
   }
   const f=fname(n);
@@ -311,14 +448,48 @@ $('up').onclick=()=>moveNote(-1);$('dn').onclick=()=>moveNote(1);
 $('pin').onclick=()=>{const n=notes.find(x=>x.id===cur);n.pinned=!n.pinned;save();render(false)};
 $('menu').onclick=()=>document.body.classList.toggle('nav');
 $('scrim').onclick=closeNav;
+$('hide').onclick=()=>setNoBtn(!nobtn);
 $('focus').onclick=()=>setFocus(!focused);
-$('mode').onclick=()=>setMode(!editing,true);
+$('m-edit').onclick=()=>go('split');$('m-vis').onclick=()=>go('vis');$('m-read').onclick=()=>go('read');
+$('prev').addEventListener('input',onPrevInput);
+$('prev').addEventListener('focusout',e=>{if(view==='vis'&&dirty&&!$('prev').contains(e.relatedTarget)){dirty=false;render(false)}});/* re-draw so typed #tags become pills */
+$('prev').addEventListener('paste',e=>{
+  if(!$('prev').isContentEditable)return;e.preventDefault();
+  const t=((e.clipboardData||window.clipboardData).getData('text/plain')||'').replace(/\r/g,'');
+  const s=getSelection(),inCode=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement).closest('code');
+  if(inCode)document.execCommand('insertText',false,t);
+  else t.split('\n').forEach((ln,i)=>{if(i)document.execCommand('insertParagraph');if(ln)document.execCommand('insertText',false,ln)});
+});
+$('prev').addEventListener('drop',e=>{if($('prev').isContentEditable)e.preventDefault()});
+$('prev').addEventListener('keydown',e=>{/* Ctrl/Cmd+B and +I, handled here so they behave the same in every browser */
+  if(!$('prev').isContentEditable||!(e.ctrlKey||e.metaKey)||e.altKey)return;
+  const k=e.key.toLowerCase();if(k==='b'||k==='i'){e.preventDefault();document.execCommand(k==='b'?'bold':'italic');onPrevInput()}
+});
+$('fmt').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('fmt').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!$('prev').isContentEditable)return;
+  const c=b.dataset.cmd,x=(...a)=>document.execCommand(...a),sel=getSelection(),txt=sel.toString();
+  $('prev').focus();
+  if(c==='bold')x('bold');else if(c==='italic')x('italic');
+  else if(c==='code'){if(txt&&sel.rangeCount){const r=sel.getRangeAt(0),k=document.createElement('code');r.deleteContents();k.textContent=txt;r.insertNode(k);const r2=document.createRange();r2.setStartAfter(k);r2.collapse(true);sel.removeAllRanges();sel.addRange(r2)}}
+  else if(c==='link'){
+    if(!txt)return;const r=sel.rangeCount?sel.getRangeAt(0).cloneRange():null,u=prompt('Link address (https://...)','https://');
+    if(r){sel.removeAllRanges();sel.addRange(r)}
+    if(u&&/^https?:/i.test(u))x('createLink',false,u);
+  }
+  else if(c==='ul')x('insertUnorderedList');else if(c==='quote')x('formatBlock',false,'blockquote');
+  else if(c==='hr')x('insertHorizontalRule');else x('formatBlock',false,c);
+  onPrevInput();
+});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyH'){e.preventDefault();setNoBtn(!nobtn);return}
   if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyQ'||e.code==='KeyW')){e.preventDefault();moveNote(e.code==='KeyQ'?-1:1);return}
   if((e.ctrlKey||e.metaKey)&&e.key==='\\'){e.preventDefault();setFocus(!focused);return}
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='e'){e.preventDefault();setMode(!editing,true)}});
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='e'){e.preventDefault();go(e.shiftKey?(view==='vis'?'split':'vis'):(view==='read'?lastEdit:'read'))}});
 lab($('cp'),'📋','Copy tags');
 setFocus(focused);
-setMode(editing,false);
+setNoBtn(nobtn);
+setView(view,false);
 render();
+booting=false;
 </script></body></html>
