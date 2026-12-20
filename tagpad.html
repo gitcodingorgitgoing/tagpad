@@ -55,11 +55,23 @@ body.vis #prev{box-shadow:inset 0 0 0 1px rgba(167,139,250,.25)}
 #up,#dn{flex:none;padding:6px 8px}
 button:disabled{opacity:.35;cursor:default}button:disabled:hover{border-color:var(--bd)}
 /* Tags only: hide every button except the one that brings them back */
-body.nobtn button:not(#hide),body.nobtn #fmt,body.nobtn #foot .row{display:none}
+body.nobtn button:not(#hide):not(.cdb),body.nobtn #fmt,body.nobtn #foot .row{display:none}
 body.nobtn #hide{opacity:.6}body.nobtn #hide:hover{opacity:1}
 body.focus #side{display:none}
 body.focus:not(.read):not(.vis) #prev{display:none}
 body.focus textarea{border-right:0}
+/* Launch dialog: reconnect to the saved folder or choose another */
+#cdlg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px}
+#cdlg[hidden]{display:none}
+#cdlg .card{background:var(--bg2);border:1px solid var(--bd);border-radius:12px;padding:20px;width:min(440px,100%);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#cdlg h2{margin:0 0 8px;font-size:18px}
+#cdlg p{margin:0 0 14px;color:var(--mut);line-height:1.5;overflow-wrap:anywhere}
+#cdm{color:#f87171;font-size:13px;margin:-6px 0 10px;overflow-wrap:anywhere}#cdm:empty{display:none}
+#cdlg .btns{display:flex;flex-wrap:wrap;gap:8px}
+#cdlg .btns button{flex:1 1 auto;padding:9px 12px;overflow-wrap:anywhere}
+#cdlg .btns button[hidden]{display:none}
+#cdlg .pri{background:var(--ac);border-color:var(--ac);color:#111;font-weight:600}
+#cdlg .chk{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:13px;color:var(--mut);cursor:pointer}
 /* ---- Responsive ----
    Component-level (toolbar, panes) uses container queries on #main, so it reacts to the space
    actually left beside the sidebar. Page-level (sidebar -> drawer) uses a viewport media query. */
@@ -87,22 +99,23 @@ body.focus textarea{border-right:0}
 </style></head><body>
 <div id="side"><header><input id="search" placeholder="Search notes..."><button id="new" title="New note">+</button><button id="del" title="Delete current note">🗑</button></header><div id="list"></div><div id="foot"><div id="st"></div><div class="row"><button id="fold" title="Save every note as a .md file in a folder you choose">📁 Folder</button><button id="exp">Export</button><button id="imp">Import</button></div><input type="file" id="impf" accept=".json,application/json" hidden></div></div>
 <div id="main"><div id="bar"><button id="menu" title="Show notes list" aria-label="Show notes list">☰</button><div id="tl"></div><div id="acts"><div class="grp" id="seg" role="group" aria-label="View mode"><button id="m-edit" title="Edit the markdown with a live preview beside it (Ctrl+E)" aria-label="Edit" aria-pressed="false"><span aria-hidden="true">✏️</span><span class="lb"> Edit</span></button><button id="m-vis" title="Edit the preview directly (Ctrl+Shift+E)" aria-label="Visual" aria-pressed="false"><span aria-hidden="true">✍</span><span class="lb"> Visual</span></button><button id="m-read" title="Read only (Ctrl+E)" aria-label="Read" aria-pressed="false"><span aria-hidden="true">👁</span><span class="lb"> Read</span></button></div><button id="focus" title="Hide the sidebar and preview (Ctrl+\)"></button><div class="grp"><button id="pin" title="Pin this note (pinned notes stay at the bottom of the list)"></button><button id="up" title="Move note up (Alt+Q)">▲</button><button id="dn" title="Move note down (Alt+W)">▼</button></div><button id="cp" title="Copy this note's tags as: *tags :* #a #b, blank line, ---"></button><button id="hide" aria-pressed="false"></button></div></div><div id="fmt" role="toolbar" aria-label="Formatting"><button data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button><button data-cmd="code" title="Inline code">&lt;/&gt;</button><button data-cmd="link" title="Link (select text first)">🔗</button><span class="sep"></span><button data-cmd="h1" title="Heading 1">H1</button><button data-cmd="h2" title="Heading 2">H2</button><button data-cmd="h3" title="Heading 3">H3</button><button data-cmd="p" title="Normal paragraph">¶</button><span class="sep"></span><button data-cmd="ul" title="Bullet list">• List</button><button data-cmd="quote" title="Quote">❝</button><button data-cmd="hr" title="Divider">―</button></div><div id="vwarn" hidden>This note has formatting Visual mode can't safely edit, so it is read-only here. Switch to Edit to change it.</div><div id="panes"><textarea id="ed" placeholder="Write markdown... use #tags anywhere"></textarea><div id="prev"></div></div></div>
+<div id="cdlg" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="cdt"><h2 id="cdt">Connect your notes folder</h2><p id="cdp"></p><div id="cdm" role="status"></div><div class="btns"><button id="cd-re" class="cdb pri"></button><button id="cd-new" class="cdb"></button><button id="cd-no" class="cdb">Not now</button></div><label class="chk"><input type="checkbox" id="cd-ask" checked> Ask me every time I open Tagpad</label></div></div>
 <div id="scrim"></div>
 <script>
 let notes;try{notes=JSON.parse(localStorage.getItem('md_notes')||'null')}catch(e){}
 if(!Array.isArray(notes)||!notes.length)notes=[{id:1,text:""}];
-const CHANGELOG="# Tagpad changelog\n\n#tagpad #changelog\n\n## v1.9\n- Tags only: a new button (or Alt+H) hides every other button so just the tags and your notes remain. Click it again, or press Alt+H, to bring the buttons back. The keyboard shortcuts keep working, and the setting is remembered.\n- Deleted notes are kept: with a notes folder connected, deleting a note (or clearing all of its text) moves its .md file into a \".trashtagpad\" folder inside your notes folder instead of erasing it. The folder is created the first time it is needed, and each file is stamped with the date and time. To restore a note, move it back out and rename it.\n- Without a connected folder, deleting is still permanent, and the confirmation says so.\n\n## v1.8\n- Visual mode: edit the rendered preview directly. A new Edit / Visual / Read switch replaces the single Edit / Read button, and Visual mode adds a formatting bar (bold, italic, code, link, headings, list, quote, divider).\n- Everything you do is saved back as normal markdown. Only the parts you change are rewritten, so the rest of the note stays exactly as it was. A note with formatting Visual mode can't safely edit stays read-only there and shows a notice; edit it in Edit mode.\n- Typed #tags turn into pills when you click away, task checkboxes can be ticked directly, and pasting inserts plain text.\n- Toolbar regrouped: view switch, Focus, then Pin with the up and down buttons, then Copy tags. The Pin tooltip now correctly says pinned notes stay at the bottom.\n- Ctrl+E still toggles Read; Ctrl+Shift+E switches between Edit and Visual.\n- Code blocks no longer get empty paragraphs around them in the preview.\n\n## v1.7\n- Responsive layout: the toolbar wraps instead of running off the edge, and Pin, Focus, Read and Copy tags shrink to icons when space is tight.\n- Editor and preview stack on narrow windows instead of squeezing side by side.\n- On phone-sized windows the notes list becomes a slide-in drawer opened with the menu button (Esc or a tap outside closes it).\n- The sidebar width now scales with the window, and long words or code no longer push the page wider.\n\n## v1.6\n- Ships with this changelog as a built-in note. It is added once on first launch; delete it whenever you like and it stays gone.\n\n## v1.5\n- Alt+Q moves the open note up and Alt+W moves it down. They work while typing and follow the same rules as the up and down buttons.\n- Button tooltips now show the shortcuts.\n\n## v1.4\n- Pinned notes now sit at the bottom of the sidebar list, still marked with a pin.\n- Up and down buttons in the top bar reorder the open note by hand. Pinned notes only move among pinned notes, and normal notes only among normal notes. Pin or unpin a note to move it between the groups.\n- A button is greyed out when the note is already first or last in its group.\n- Your manual order is saved. In folder mode it is remembered by file name and restored when you reconnect the folder. Files that show up for the first time go to the top.\n- Importing a JSON backup no longer reverses the order of your notes.\n\n## v1.3\n- Pin button: Pin / Unpin in the top bar pins the open note.\n- Pins are remembered by file name in folder mode, so your .md files stay clean for Obsidian.\n- JSON export includes pins and import restores them. Older backups import fine with nothing pinned.\n\n## v1.2\n- Focus mode: the Focus button (or Ctrl+\\) hides the sidebar and the preview, leaving the markdown editor and the tag bar. In Read mode it shows the full-width preview instead. Your choice is remembered.\n\n## v1.1\n- Edit / Read mode: the button (or Ctrl+E) switches between editing and just reading. Your choice is remembered, and a new note switches back to Edit.\n- Fix: clearing a note now deletes its old .md file from the folder, so the old text no longer comes back when you reconnect.\n- Performance: tags and search text are cached per note and only recomputed when that note changes.\n\n---\n\n## Keyboard shortcuts\n- Ctrl+E: toggle Edit / Read mode\n- Ctrl+Shift+E: switch between Edit and Visual\n- Ctrl+\\: toggle Focus mode\n- Alt+Q: move the open note up\n- Alt+W: move the open note down\n- Alt+H: hide or show all the buttons (tags only)\n";
+const CHANGELOG="# Tagpad changelog\n\n#tagpad #changelog\n\n## v1.10\n- A box now opens every time you launch Tagpad (if you have used a notes folder before) asking whether to reconnect to the same folder, choose another one, or carry on without it. Until you answer, your notes in the browser stay as they are.\n- A tick box in the dialog, \"Ask me every time I open Tagpad\", turns the box off if you prefer the old quiet behaviour (Tagpad then reconnects on its own when the browser still allows it).\n- Fixed in Visual mode: pressing End on a line that ends with a tag pill no longer sends your typing into the next paragraph.\n\n## v1.9\n- Tags only: a new button (or Alt+H) hides every other button so just the tags and your notes remain. Click it again, or press Alt+H, to bring the buttons back. The keyboard shortcuts keep working, and the setting is remembered.\n- Deleted notes are kept: with a notes folder connected, deleting a note (or clearing all of its text) moves its .md file into a \".trashtagpad\" folder inside your notes folder instead of erasing it. The folder is created the first time it is needed, and each file is stamped with the date and time. To restore a note, move it back out and rename it.\n- Without a connected folder, deleting is still permanent, and the confirmation says so.\n\n## v1.8\n- Visual mode: edit the rendered preview directly. A new Edit / Visual / Read switch replaces the single Edit / Read button, and Visual mode adds a formatting bar (bold, italic, code, link, headings, list, quote, divider).\n- Everything you do is saved back as normal markdown. Only the parts you change are rewritten, so the rest of the note stays exactly as it was. A note with formatting Visual mode can't safely edit stays read-only there and shows a notice; edit it in Edit mode.\n- Typed #tags turn into pills when you click away, task checkboxes can be ticked directly, and pasting inserts plain text.\n- Toolbar regrouped: view switch, Focus, then Pin with the up and down buttons, then Copy tags. The Pin tooltip now correctly says pinned notes stay at the bottom.\n- Ctrl+E still toggles Read; Ctrl+Shift+E switches between Edit and Visual.\n- Code blocks no longer get empty paragraphs around them in the preview.\n\n## v1.7\n- Responsive layout: the toolbar wraps instead of running off the edge, and Pin, Focus, Read and Copy tags shrink to icons when space is tight.\n- Editor and preview stack on narrow windows instead of squeezing side by side.\n- On phone-sized windows the notes list becomes a slide-in drawer opened with the menu button (Esc or a tap outside closes it).\n- The sidebar width now scales with the window, and long words or code no longer push the page wider.\n\n## v1.6\n- Ships with this changelog as a built-in note. It is added once on first launch; delete it whenever you like and it stays gone.\n\n## v1.5\n- Alt+Q moves the open note up and Alt+W moves it down. They work while typing and follow the same rules as the up and down buttons.\n- Button tooltips now show the shortcuts.\n\n## v1.4\n- Pinned notes now sit at the bottom of the sidebar list, still marked with a pin.\n- Up and down buttons in the top bar reorder the open note by hand. Pinned notes only move among pinned notes, and normal notes only among normal notes. Pin or unpin a note to move it between the groups.\n- A button is greyed out when the note is already first or last in its group.\n- Your manual order is saved. In folder mode it is remembered by file name and restored when you reconnect the folder. Files that show up for the first time go to the top.\n- Importing a JSON backup no longer reverses the order of your notes.\n\n## v1.3\n- Pin button: Pin / Unpin in the top bar pins the open note.\n- Pins are remembered by file name in folder mode, so your .md files stay clean for Obsidian.\n- JSON export includes pins and import restores them. Older backups import fine with nothing pinned.\n\n## v1.2\n- Focus mode: the Focus button (or Ctrl+\\) hides the sidebar and the preview, leaving the markdown editor and the tag bar. In Read mode it shows the full-width preview instead. Your choice is remembered.\n\n## v1.1\n- Edit / Read mode: the button (or Ctrl+E) switches between editing and just reading. Your choice is remembered, and a new note switches back to Edit.\n- Fix: clearing a note now deletes its old .md file from the folder, so the old text no longer comes back when you reconnect.\n- Performance: tags and search text are cached per note and only recomputed when that note changes.\n\n---\n\n## Keyboard shortcuts\n- Ctrl+E: toggle Edit / Read mode\n- Ctrl+Shift+E: switch between Edit and Visual\n- Ctrl+\\: toggle Focus mode\n- Alt+Q: move the open note up\n- Alt+W: move the open note down\n- Alt+H: hide or show all the buttons (tags only)\n";
 /* built-in changelog note: added once; a browser-only copy is refreshed when the version changes */
 try{
-  const had=['md_seed16','md_seed17','md_seed18','md_seed19'].some(k=>localStorage.getItem(k));
-  if(localStorage.getItem('md_seed19')!=='1'){
+  const had=['md_seed16','md_seed17','md_seed18','md_seed19','md_seed110'].some(k=>localStorage.getItem(k));
+  if(localStorage.getItem('md_seed110')!=='1'){
     const ex=notes.find(n=>/^# Tagpad changelog/.test(n.text));
     if(ex){if(!ex.file)ex.text=CHANGELOG}
     else if(!had){
       if(notes.length===1&&!notes[0].text.trim())notes=[];
       notes.unshift({id:Date.now(),text:CHANGELOG});
     }
-    localStorage.setItem('md_seed19','1');localStorage.setItem('md_notes',JSON.stringify(notes));
+    localStorage.setItem('md_seed110','1');localStorage.setItem('md_notes',JSON.stringify(notes));
   }
 }catch(e){}
 let cur=notes[0].id,filter=null;
@@ -167,7 +180,7 @@ function md(src,tg){/* tg = tagged for Visual mode: each block remembers its sou
     let l=esc(line),m;
     l=l.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>')
        .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank">$1</a>')
-       .replace(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu,(x,a,t)=>a+tagBtn(t,filter===t,tg));
+       .replace(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu,(x,a,t)=>a+tagBtn(t,filter===t,tg)+(tg?'\u200b':''));
     if(m=l.match(/^\u0000(\d+)\u0000$/)){close();out.push(blocks[m[1]].replace('<pre>','<pre'+A+'>'))}
     else if(m=l.match(/^(#{1,6})\s+(.*)/)){close();out.push(`<h${m[1].length}${A}>${m[2]}</h${m[1].length}>`)}
     else if(m=l.match(/^\s*[-*]\s+\[( |x)\]\s+(.*)/i)){open();out.push(`<li style="list-style:none"${A}><input type=checkbox${tg?' contenteditable="false"':' disabled'}${m[1]!=' '?' checked':''}> ${m[2]}</li>`)}
@@ -188,7 +201,7 @@ let ps={fm:'',raw:[],base:{},ok:true},dirty=false;
 const BLK=/^(P|DIV|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE|HR)$/;
 function mark(m,s){const k=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return k[2]?k[1]+m+k[2]+m+k[3]:s}
 function inlOne(c){
-  if(c.nodeType===3)return c.nodeValue.replace(/\u00a0/g,' ').replace(/[\r\n]+/g,' ');
+  if(c.nodeType===3)return c.nodeValue.replace(/\u00a0/g,' ').replace(/\u200b/g,'').replace(/[\r\n]+/g,' ');
   if(c.nodeType!==1)return '';
   const t=c.tagName;
   if(t==='BR')return c.nextSibling?' ':'';
@@ -425,15 +438,33 @@ $('impf').onchange=async e=>{
   }catch(err){alert('That file is not a Markdown Notepad backup.')}
 };
 
-/* ---------- Startup: silently reconnect the saved folder if permission still holds ---------- */
+/* ---------- Startup: if a folder was used before, ask whether to reconnect to it or pick another ---------- */
+let askConn=true;try{askConn=localStorage.getItem('md_ask')!=='0'}catch(e){}
+async function reconnectSaved(){
+  const h=pending;if(!h)return false;
+  if((await h.requestPermission({mode:'readwrite'}))!=='granted')return false;
+  pending=null;await attach(h);return true;
+}
+async function chooseFolder(){
+  const h=await showDirectoryPicker({mode:'readwrite'});pending=null;
+  await attach(h);try{await idb('put','dir',h)}catch(e){}
+}
+function showConnect(h){
+  $('cdp').textContent='Last time you saved your notes in the folder \u201C'+h.name+'\u201D. Reconnect to it, or pick a different folder?';
+  $('cd-re').textContent='Reconnect to \u201C'+h.name+'\u201D';
+  $('cd-new').textContent='Choose another folder\u2026';
+  $('cd-ask').checked=askConn;$('cdm').textContent='';
+  $('cdlg').hidden=false;$('cd-re').focus();
+}
+function closeConnect(){$('cdlg').hidden=true;status()}
 (async()=>{
   if(FS){
-    try{
-      const h=await idb('get','dir');
-      if(h){
-        if((await h.queryPermission({mode:'readwrite'}))==='granted')await attach(h);else pending=h;
-      }
-    }catch(e){}
+    let h=null;try{h=await idb('get','dir')}catch(e){}
+    if(h){
+      pending=h;
+      if(askConn)showConnect(h);
+      else{try{if((await h.queryPermission({mode:'readwrite'}))==='granted'){pending=null;await attach(h)}}catch(e){}}
+    }
   }
   status();
 })();
@@ -448,6 +479,10 @@ $('up').onclick=()=>moveNote(-1);$('dn').onclick=()=>moveNote(1);
 $('pin').onclick=()=>{const n=notes.find(x=>x.id===cur);n.pinned=!n.pinned;save();render(false)};
 $('menu').onclick=()=>document.body.classList.toggle('nav');
 $('scrim').onclick=closeNav;
+$('cd-re').onclick=async()=>{try{if(await reconnectSaved())closeConnect();else $('cdm').textContent='Permission was not granted. Try again, or choose a folder.'}catch(e){$('cdm').textContent='Could not reconnect: '+(e.message||e.name)}};
+$('cd-new').onclick=async()=>{try{await chooseFolder();closeConnect()}catch(e){if(e.name!=='AbortError')$('cdm').textContent='Could not open that folder: '+(e.message||e.name)}};
+$('cd-no').onclick=closeConnect;
+$('cd-ask').onchange=e=>{askConn=e.target.checked;try{localStorage.setItem('md_ask',askConn?'1':'0')}catch(x){}};
 $('hide').onclick=()=>setNoBtn(!nobtn);
 $('focus').onclick=()=>setFocus(!focused);
 $('m-edit').onclick=()=>go('split');$('m-vis').onclick=()=>go('vis');$('m-read').onclick=()=>go('read');
@@ -481,7 +516,13 @@ $('fmt').addEventListener('click',e=>{
   else if(c==='hr')x('insertHorizontalRule');else x('formatBlock',false,c);
   onPrevInput();
 });
-addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();
+addEventListener('keydown',e=>{
+  if(!$('cdlg').hidden){/* modal: Esc = Not now, Tab cycles inside the box, other shortcuts are paused */
+    if(e.key==='Escape')closeConnect();
+    else if(e.key==='Tab'){const f=['cd-re','cd-new','cd-no','cd-ask'].map($).filter(x=>!x.hidden);const i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
+    return;
+  }
+  if(e.key==='Escape')closeNav();
   if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyH'){e.preventDefault();setNoBtn(!nobtn);return}
   if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyQ'||e.code==='KeyW')){e.preventDefault();moveNote(e.code==='KeyQ'?-1:1);return}
   if((e.ctrlKey||e.metaKey)&&e.key==='\\'){e.preventDefault();setFocus(!focused);return}
