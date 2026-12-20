@@ -2,11 +2,7 @@
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/spiderdum9d)
 
-# 1.9 Tags and Trash Folder
-
-# Tagpad
-
-# Tagpad
+# Tagpad v1.10: Pick Your Folder at Launch
 
 **Take notes. Tag them as you go. Copy the tags when you're done.**
 
@@ -93,7 +89,7 @@ Things worth knowing:
 - Browsers keep notes **per file location**. If you move or rename `tagpad.html`, or open it from a different folder, you may see an empty notepad. Move the file back, or restore with Export / Import.
 - In folder mode Tagpad **writes and renames `.md` files** in that folder. **Deleted notes are not erased**: deleting a note, or clearing all of its text, moves its file into a `.trashtagpad` folder inside your notes folder (created the first time it's needed, with the date and time added to each file name). To restore a note, move it back out and rename it. Without a connected folder, deleting is permanent and the confirmation says so.
 - Try folder mode on a test folder or a copy first before pointing it at a vault you care about.
-- After you restart your browser it will ask you to reconnect the folder. Click **Folder** again and approve.
+- Each time you open Tagpad, if you've used a folder before, a box asks whether to **reconnect to the same folder**, **choose another one**, or carry on without it (**Not now**). Until you answer, your notes in the browser stay as they are. Untick *Ask me every time I open Tagpad* in that box if you prefer Tagpad to reconnect quietly on its own when the browser allows it. You can always use the **Folder** button later.
 - Pins and manual order are not stored inside the `.md` files (so your notes stay clean). Tagpad remembers them by file name.
 
 ## Tags
