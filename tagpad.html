@@ -2,18 +2,22 @@
 <html lang="en"><head><meta charset="utf-8"><title>Markdown Notepad</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
+/* Colours */
 :root{--bg:#1e1e1e;--bg2:#262626;--bd:#3a3a3a;--tx:#dcddde;--mut:#999;--ac:#a78bfa}
+/* Layout: page and sidebar */
 *{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx);height:100vh;height:100dvh;overflow:hidden;display:flex}
 #side{width:clamp(180px,24vw,260px);flex:none;background:var(--bg2);border-right:1px solid var(--bd);display:flex;flex-direction:column}
 #side header{padding:10px;display:flex;gap:6px;align-items:center}
 #side header button{flex:none;padding:6px 8px}
 button{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;cursor:pointer}
 button:hover{border-color:var(--ac)}
-#del:hover{border-color:#f87171}
+#del:hover,#del.armed{border-color:#f87171}
+#del.armed{color:#f87171;font-weight:600}
 #search{flex:1;min-width:0;width:0;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px}
 #list{overflow:auto;flex:1}
 .item{padding:8px 12px;border-bottom:1px solid var(--bd);cursor:pointer}
 .item.on{background:#3b3360}.item small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Layout: toolbar */
 #main{flex:1;display:flex;flex-direction:column;min-width:0;container-type:inline-size}
 #bar{padding:8px 12px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px 10px;min-height:42px;align-items:center}
 #tl{flex:1 1 200px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0;max-height:84px;overflow:auto}
@@ -22,17 +26,25 @@ button:hover{border-color:var(--ac)}
 #menu{display:none;flex:none}
 #scrim{display:none}
 #cp{flex:none;white-space:nowrap}
+/* Styling: tag pills */
 .tag{background:rgba(167,139,250,.18);color:#c4b5fd;border:0;border-radius:999px;padding:2px 10px;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
 .tag:hover{background:rgba(167,139,250,.35)}.tag.sel{background:var(--ac);color:#111}
+/* Layout: editor and preview */
 #panes{flex:1;display:flex;min-height:0}
 textarea{flex:1;min-width:0;min-height:0;background:var(--bg);color:var(--tx);border:0;border-right:1px solid var(--bd);padding:16px;font:14px ui-monospace,Menlo,monospace;resize:none;outline:0}
 #prev{flex:1;min-width:0;min-height:0;padding:16px 24px;overflow:auto;overflow-wrap:anywhere;line-height:1.6}
+/* ticked checklist items are struck through and dimmed (updates live when you tick a box in Visual mode) */
+#prev li:has(>input:checked){text-decoration:line-through;text-decoration-thickness:1px;color:var(--mut)}
+#prev li>input[type=checkbox]{margin-right:.5em}
+/* Styling: preview */
 #prev code{background:var(--bg2);padding:1px 5px;border-radius:4px}
 #prev pre{background:var(--bg2);padding:10px;border-radius:6px;overflow:auto}
 #prev blockquote{border-left:3px solid var(--ac);margin:0;padding-left:12px;color:var(--mut)}
 #prev a{color:var(--ac)}
+/* Layout: sidebar footer */
 #foot{padding:10px;border-top:1px solid var(--bd);font-size:12px;color:var(--mut);line-height:1.4}
 #foot .row{display:flex;gap:6px;margin-top:8px}#foot button{flex:1;padding:5px 6px;font-size:12px}
+/* Views: Read and Visual */
 body.read textarea,body.vis textarea{display:none}
 body.read #prev,body.vis #prev{padding:24px max(24px,calc((100% - 780px)/2))}
 #focus{flex:none;white-space:nowrap}
@@ -54,8 +66,9 @@ body.vis #fmt{display:flex}
 body.vis #prev{box-shadow:inset 0 0 0 1px rgba(167,139,250,.25)}
 #up,#dn{flex:none;padding:6px 8px}
 button:disabled{opacity:.35;cursor:default}button:disabled:hover{border-color:var(--bd)}
-/* Tags only: hide every button except the one that brings them back */
-body.nobtn button:not(#hide):not(.cdb),body.nobtn #fmt,body.nobtn #foot .row{display:none}
+/* Tags only: hide the buttons, except Show buttons, + and delete, the Visual formatting bar, and the menu button
+   (narrow windows only: without it the notes list, and so + and delete, could not be reached) */
+body.nobtn button:not(#hide):not(#new):not(#del):not(#menu):not(.cdb):not([data-cmd]),body.nobtn #foot .row{display:none}
 body.nobtn #hide{opacity:.6}body.nobtn #hide:hover{opacity:1}
 body.focus #side{display:none}
 body.focus:not(.read):not(.vis) #prev{display:none}
@@ -97,25 +110,40 @@ body.focus textarea{border-right:0}
 @media (pointer:coarse){button,#search{min-height:36px}}
 @media (prefers-reduced-motion:reduce){#side{transition:none}}
 </style></head><body>
-<div id="side"><header><input id="search" placeholder="Search notes..."><button id="new" title="New note">+</button><button id="del" title="Delete current note">🗑</button></header><div id="list"></div><div id="foot"><div id="st"></div><div class="row"><button id="fold" title="Save every note as a .md file in a folder you choose">📁 Folder</button><button id="exp">Export</button><button id="imp">Import</button></div><input type="file" id="impf" accept=".json,application/json" hidden></div></div>
-<div id="main"><div id="bar"><button id="menu" title="Show notes list" aria-label="Show notes list">☰</button><div id="tl"></div><div id="acts"><div class="grp" id="seg" role="group" aria-label="View mode"><button id="m-edit" title="Edit the markdown with a live preview beside it (Ctrl+E)" aria-label="Edit" aria-pressed="false"><span aria-hidden="true">✏️</span><span class="lb"> Edit</span></button><button id="m-vis" title="Edit the preview directly (Ctrl+Shift+E)" aria-label="Visual" aria-pressed="false"><span aria-hidden="true">✍</span><span class="lb"> Visual</span></button><button id="m-read" title="Read only (Ctrl+E)" aria-label="Read" aria-pressed="false"><span aria-hidden="true">👁</span><span class="lb"> Read</span></button></div><button id="focus" title="Hide the sidebar and preview (Ctrl+\)"></button><div class="grp"><button id="pin" title="Pin this note (pinned notes stay at the bottom of the list)"></button><button id="up" title="Move note up (Alt+Q)">▲</button><button id="dn" title="Move note down (Alt+W)">▼</button></div><button id="cp" title="Copy this note's tags as: *tags :* #a #b, blank line, ---"></button><button id="hide" aria-pressed="false"></button></div></div><div id="fmt" role="toolbar" aria-label="Formatting"><button data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button><button data-cmd="code" title="Inline code">&lt;/&gt;</button><button data-cmd="link" title="Link (select text first)">🔗</button><span class="sep"></span><button data-cmd="h1" title="Heading 1">H1</button><button data-cmd="h2" title="Heading 2">H2</button><button data-cmd="h3" title="Heading 3">H3</button><button data-cmd="p" title="Normal paragraph">¶</button><span class="sep"></span><button data-cmd="ul" title="Bullet list">• List</button><button data-cmd="quote" title="Quote">❝</button><button data-cmd="hr" title="Divider">―</button></div><div id="vwarn" hidden>This note has formatting Visual mode can't safely edit, so it is read-only here. Switch to Edit to change it.</div><div id="panes"><textarea id="ed" placeholder="Write markdown... use #tags anywhere"></textarea><div id="prev"></div></div></div>
-<div id="cdlg" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="cdt"><h2 id="cdt">Connect your notes folder</h2><p id="cdp"></p><div id="cdm" role="status"></div><div class="btns"><button id="cd-re" class="cdb pri"></button><button id="cd-new" class="cdb"></button><button id="cd-no" class="cdb">Not now</button></div><label class="chk"><input type="checkbox" id="cd-ask" checked> Ask me every time I open Tagpad</label></div></div>
+<div id="side"><header><input id="search" placeholder="Search notes..."><button id="new" title="New note">+</button><button id="del" title="Delete current note">🗑</button></header><div id="list"></div><div id="foot"><div id="st"></div><div class="row"><button id="fold" title="Save every note as a .md file in a folder you choose">📁 Folder</button><button id="exp">Export</button><button id="imp">Import</button></div><input type="file" id="impf" accept=".json,application/json" hidden></div></div><!-- Closes sidebar -->
+<div id="main"><div id="bar"><button id="menu" title="Show notes list" aria-label="Show notes list">☰</button><div id="tl"></div><div id="acts"><div class="grp" id="seg" role="group" aria-label="View mode"><button id="m-edit" title="Edit the markdown with a live preview beside it (Ctrl+E)" aria-label="Edit" aria-pressed="false"><span aria-hidden="true">✏️</span><span class="lb"> Edit</span></button><button id="m-vis" title="Edit the preview directly (Ctrl+Shift+E)" aria-label="Visual" aria-pressed="false"><span aria-hidden="true">✍</span><span class="lb"> Visual</span></button><button id="m-read" title="Read only (Ctrl+E)" aria-label="Read" aria-pressed="false"><span aria-hidden="true">👁</span><span class="lb"> Read</span></button></div><button id="focus" title="Hide the sidebar and preview (Ctrl+\)"></button><div class="grp"><button id="pin" title="Pin this note (pinned notes stay at the bottom of the list)"></button><button id="up" title="Move note up (Alt+Q)">▲</button><button id="dn" title="Move note down (Alt+W)">▼</button></div><button id="cp" title="Copy this note's tags as: *tags :* #a #b, blank line, ---"></button><button id="hide" aria-pressed="false"></button></div></div><div id="fmt" role="toolbar" aria-label="Formatting"><button data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button><button data-cmd="code" title="Inline code">&lt;/&gt;</button><button data-cmd="link" title="Link (select text first)">🔗</button><span class="sep"></span><button data-cmd="h1" title="Heading 1">H1</button><button data-cmd="h2" title="Heading 2">H2</button><button data-cmd="h3" title="Heading 3">H3</button><button data-cmd="p" title="Normal paragraph">¶</button><span class="sep"></span><button data-cmd="ul" title="Bullet list">• List</button><button data-cmd="task" title="Checklist item (click again to turn it off)">☑ Task</button><button data-cmd="quote" title="Quote">❝</button><button data-cmd="hr" title="Divider">―</button></div><div id="vwarn" hidden>This note has formatting Visual mode can't safely edit, so it is read-only here. Switch to Edit to change it.</div><div id="panes"><textarea id="ed" placeholder="Write markdown... use #tags anywhere"></textarea><div id="prev"></div></div></div><!-- Closes main -->
+<div id="cdlg" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="cdt"><h2 id="cdt">Connect your notes folder</h2><p id="cdp"></p><div id="cdm" role="status"></div><div class="btns"><button id="cd-re" class="cdb pri"></button><button id="cd-new" class="cdb"></button><button id="cd-no" class="cdb">Not now</button></div><label class="chk"><input type="checkbox" id="cd-ask" checked> Ask me every time I open Tagpad</label></div></div><!-- Closes launch dialog -->
 <div id="scrim"></div>
 <script>
+/* Notes are held with plain "\n" line endings. A note that came from a Windows (CRLF) file remembers that in n.eol
+   and is written back the same way, so the line endings of your files are never changed behind your back. */
+function nl(t){return t.replace(/\r\n?/g,'\n')}
+function norm(n){if(n&&typeof n.text==='string'&&n.text.indexOf('\r')>-1){if(n.text.indexOf('\r\n')>-1)n.eol='crlf';n.text=nl(n.text)}return n}
+const withEol=(t,eol)=>eol==='crlf'?t.replace(/\n/g,'\r\n'):t;
 let notes;try{notes=JSON.parse(localStorage.getItem('md_notes')||'null')}catch(e){}
 if(!Array.isArray(notes)||!notes.length)notes=[{id:1,text:""}];
-const CHANGELOG="# Tagpad changelog\n\n#tagpad #changelog\n\n## v1.10\n- A box now opens every time you launch Tagpad (if you have used a notes folder before) asking whether to reconnect to the same folder, choose another one, or carry on without it. Until you answer, your notes in the browser stay as they are.\n- A tick box in the dialog, \"Ask me every time I open Tagpad\", turns the box off if you prefer the old quiet behaviour (Tagpad then reconnects on its own when the browser still allows it).\n- Fixed in Visual mode: pressing End on a line that ends with a tag pill no longer sends your typing into the next paragraph.\n\n## v1.9\n- Tags only: a new button (or Alt+H) hides every other button so just the tags and your notes remain. Click it again, or press Alt+H, to bring the buttons back. The keyboard shortcuts keep working, and the setting is remembered.\n- Deleted notes are kept: with a notes folder connected, deleting a note (or clearing all of its text) moves its .md file into a \".trashtagpad\" folder inside your notes folder instead of erasing it. The folder is created the first time it is needed, and each file is stamped with the date and time. To restore a note, move it back out and rename it.\n- Without a connected folder, deleting is still permanent, and the confirmation says so.\n\n## v1.8\n- Visual mode: edit the rendered preview directly. A new Edit / Visual / Read switch replaces the single Edit / Read button, and Visual mode adds a formatting bar (bold, italic, code, link, headings, list, quote, divider).\n- Everything you do is saved back as normal markdown. Only the parts you change are rewritten, so the rest of the note stays exactly as it was. A note with formatting Visual mode can't safely edit stays read-only there and shows a notice; edit it in Edit mode.\n- Typed #tags turn into pills when you click away, task checkboxes can be ticked directly, and pasting inserts plain text.\n- Toolbar regrouped: view switch, Focus, then Pin with the up and down buttons, then Copy tags. The Pin tooltip now correctly says pinned notes stay at the bottom.\n- Ctrl+E still toggles Read; Ctrl+Shift+E switches between Edit and Visual.\n- Code blocks no longer get empty paragraphs around them in the preview.\n\n## v1.7\n- Responsive layout: the toolbar wraps instead of running off the edge, and Pin, Focus, Read and Copy tags shrink to icons when space is tight.\n- Editor and preview stack on narrow windows instead of squeezing side by side.\n- On phone-sized windows the notes list becomes a slide-in drawer opened with the menu button (Esc or a tap outside closes it).\n- The sidebar width now scales with the window, and long words or code no longer push the page wider.\n\n## v1.6\n- Ships with this changelog as a built-in note. It is added once on first launch; delete it whenever you like and it stays gone.\n\n## v1.5\n- Alt+Q moves the open note up and Alt+W moves it down. They work while typing and follow the same rules as the up and down buttons.\n- Button tooltips now show the shortcuts.\n\n## v1.4\n- Pinned notes now sit at the bottom of the sidebar list, still marked with a pin.\n- Up and down buttons in the top bar reorder the open note by hand. Pinned notes only move among pinned notes, and normal notes only among normal notes. Pin or unpin a note to move it between the groups.\n- A button is greyed out when the note is already first or last in its group.\n- Your manual order is saved. In folder mode it is remembered by file name and restored when you reconnect the folder. Files that show up for the first time go to the top.\n- Importing a JSON backup no longer reverses the order of your notes.\n\n## v1.3\n- Pin button: Pin / Unpin in the top bar pins the open note.\n- Pins are remembered by file name in folder mode, so your .md files stay clean for Obsidian.\n- JSON export includes pins and import restores them. Older backups import fine with nothing pinned.\n\n## v1.2\n- Focus mode: the Focus button (or Ctrl+\\) hides the sidebar and the preview, leaving the markdown editor and the tag bar. In Read mode it shows the full-width preview instead. Your choice is remembered.\n\n## v1.1\n- Edit / Read mode: the button (or Ctrl+E) switches between editing and just reading. Your choice is remembered, and a new note switches back to Edit.\n- Fix: clearing a note now deletes its old .md file from the folder, so the old text no longer comes back when you reconnect.\n- Performance: tags and search text are cached per note and only recomputed when that note changes.\n\n---\n\n## Keyboard shortcuts\n- Ctrl+E: toggle Edit / Read mode\n- Ctrl+Shift+E: switch between Edit and Visual\n- Ctrl+\\: toggle Focus mode\n- Alt+Q: move the open note up\n- Alt+W: move the open note down\n- Alt+H: hide or show all the buttons (tags only)\n";
+notes.forEach(norm);
+const CHANGELOG="# Tagpad changelog\n\n#tagpad #changelog\n\n## v1.15\n- Strikethrough: text between two pairs of tildes, like ~~this~~, is now crossed out in Edit, Visual and Read views. Your files keep the tildes, so Obsidian shows it the same way.\n- Tags only now keeps the new note (+) and delete buttons, and all the formatting buttons in Visual. In narrow windows the menu button stays too, so you can still open the notes list.\n- A keyboard shortcuts note now comes with Tagpad, next to this changelog.\n\n## v1.14\n- Safer folder saving: Tagpad never overwrites a .md file that Obsidian or another app added or changed. If a note was changed in both places, both versions are kept (yours is saved as a \"Tagpad copy\").\n- Coming back to the Tagpad window now loads files that were edited, added or renamed in the folder.\n- Files keep their names: a note whose file name differs from its title is no longer renamed when you edit it. Notes named after their title still follow it.\n- Fixed: * bullets with italics, text between two dividers at the top of a note, an empty tags: line in front matter, and nested bullets losing their indent in Visual mode.\n- Fixed: the List and Task buttons keep the cursor where it was, so pressing Enter after clicking Task starts the next item instead of splitting the line.\n- Fixed: pressing + while Delete is armed no longer lets the next click delete the new note.\n\n## v1.13\n- Fixed: a crafted link in a note can no longer add attributes to the preview.\n- Fixed: a tag written inside inline code stays plain code, and bold, italic or links inside inline code are left as typed.\n- Fixed: notes with Windows line endings now show front matter and dividers correctly, can be edited in Visual mode, and are saved back with the same line endings.\n- Fixed: Delete now works inside sandboxed previews (such as Claude) that block pop-up boxes. Click Delete once to arm it, click again within 3 seconds to delete.\n- Fixed: reconnecting to the same folder no longer creates a Title (2).md copy. The newer version wins and the older one is kept in the .trashtagpad folder.\n\n## v1.12\n- Ticked checklist items are now struck through and dimmed in the preview, in Edit, Visual and Read views. Untick a box and the item goes back to normal.\n\n## v1.11\n- New Task button in the Visual formatting bar: turn the line you are on (or several selected lines) into checklist items you can tick. Click it again to turn them back into plain items.\n- Press Enter in a checklist item to start the next one, and press Enter on an empty item to finish the list.\n\n## v1.10\n- A box now opens every time you launch Tagpad (if you have used a notes folder before) asking whether to reconnect to the same folder, choose another one, or carry on without it. Until you answer, your notes in the browser stay as they are.\n- A tick box in the dialog, \"Ask me every time I open Tagpad\", turns the box off if you prefer the old quiet behaviour (Tagpad then reconnects on its own when the browser still allows it).\n- Fixed in Visual mode: pressing End on a line that ends with a tag pill no longer sends your typing into the next paragraph.\n\n## v1.9\n- Tags only: a new button (or Alt+H) hides every other button so just the tags and your notes remain. Click it again, or press Alt+H, to bring the buttons back. The keyboard shortcuts keep working, and the setting is remembered.\n- Deleted notes are kept: with a notes folder connected, deleting a note (or clearing all of its text) moves its .md file into a \".trashtagpad\" folder inside your notes folder instead of erasing it. The folder is created the first time it is needed, and each file is stamped with the date and time. To restore a note, move it back out and rename it.\n- Without a connected folder, deleting is still permanent, and the confirmation says so.\n\n## v1.8\n- Visual mode: edit the rendered preview directly. A new Edit / Visual / Read switch replaces the single Edit / Read button, and Visual mode adds a formatting bar (bold, italic, code, link, headings, list, quote, divider).\n- Everything you do is saved back as normal markdown. Only the parts you change are rewritten, so the rest of the note stays exactly as it was. A note with formatting Visual mode can't safely edit stays read-only there and shows a notice; edit it in Edit mode.\n- Typed tags turn into pills when you click away, task checkboxes can be ticked directly, and pasting inserts plain text.\n- Toolbar regrouped: view switch, Focus, then Pin with the up and down buttons, then Copy tags. The Pin tooltip now correctly says pinned notes stay at the bottom.\n- Ctrl+E still toggles Read; Ctrl+Shift+E switches between Edit and Visual.\n- Code blocks no longer get empty paragraphs around them in the preview.\n\n## v1.7\n- Responsive layout: the toolbar wraps instead of running off the edge, and Pin, Focus, Read and Copy tags shrink to icons when space is tight.\n- Editor and preview stack on narrow windows instead of squeezing side by side.\n- On phone-sized windows the notes list becomes a slide-in drawer opened with the menu button (Esc or a tap outside closes it).\n- The sidebar width now scales with the window, and long words or code no longer push the page wider.\n\n## v1.6\n- Ships with this changelog as a built-in note. It is added once on first launch; delete it whenever you like and it stays gone.\n\n## v1.5\n- Alt+Q moves the open note up and Alt+W moves it down. They work while typing and follow the same rules as the up and down buttons.\n- Button tooltips now show the shortcuts.\n\n## v1.4\n- Pinned notes now sit at the bottom of the sidebar list, still marked with a pin.\n- Up and down buttons in the top bar reorder the open note by hand. Pinned notes only move among pinned notes, and normal notes only among normal notes. Pin or unpin a note to move it between the groups.\n- A button is greyed out when the note is already first or last in its group.\n- Your manual order is saved. In folder mode it is remembered by file name and restored when you reconnect the folder. Files that show up for the first time go to the top.\n- Importing a JSON backup no longer reverses the order of your notes.\n\n## v1.3\n- Pin button: Pin / Unpin in the top bar pins the open note.\n- Pins are remembered by file name in folder mode, so your .md files stay clean for Obsidian.\n- JSON export includes pins and import restores them. Older backups import fine with nothing pinned.\n\n## v1.2\n- Focus mode: the Focus button (or Ctrl+\\) hides the sidebar and the preview, leaving the markdown editor and the tag bar. In Read mode it shows the full-width preview instead. Your choice is remembered.\n\n## v1.1\n- Edit / Read mode: the button (or Ctrl+E) switches between editing and just reading. Your choice is remembered, and a new note switches back to Edit.\n- Fix: clearing a note now deletes its old .md file from the folder, so the old text no longer comes back when you reconnect.\n- Performance: tags and search text are cached per note and only recomputed when that note changes.\n\n---\n\n## Keyboard shortcuts\n- Ctrl+E: toggle Edit / Read mode\n- Ctrl+Shift+E: switch between Edit and Visual\n- Ctrl+\\: toggle Focus mode\n- Alt+Q: move the open note up\n- Alt+W: move the open note down\n- Alt+H: hide or show all the buttons (tags only)\n";
+const SHORTCUTS="# Tagpad keyboard shortcuts\n\n#tagpad #shortcuts\n\nOn a Mac, use `Cmd` instead of `Ctrl` and `Option` instead of `Alt`.\n\n## Views and layout\n- `Ctrl+E`: switch between Read and the last editing view you used (Edit or Visual)\n- `Ctrl+Shift+E`: switch between Edit and Visual. From Read, it opens Visual\n- `Ctrl+\\`: turn Focus mode on or off\n- `Alt+H`: turn Tags only on or off\n- `Esc`: close the notes list in narrow windows\n\n## Notes list\n- `Alt+Q`: move the open note up\n- `Alt+W`: move the open note down\n\nPinned notes only move among pinned notes, and other notes among other notes.\n\n## Writing in Visual\n- `Ctrl+B`: bold\n- `Ctrl+I`: italic\n- `Enter` in a checklist item: start the next checklist item\n- `Enter` on an empty checklist item: end the checklist\n\n## Connect your notes folder box\n- `Esc`: close the box, the same as Not now\n- `Tab` / `Shift+Tab`: move forward or back through the controls\n\nThe other Tagpad shortcuts are paused while this box is open.\n\n## No shortcut yet\nNew note, delete, pin, search, copy tags, Folder, Export, Import and the other Visual formatting buttons need a click.";
 /* built-in changelog note: added once; a browser-only copy is refreshed when the version changes */
 try{
-  const had=['md_seed16','md_seed17','md_seed18','md_seed19','md_seed110'].some(k=>localStorage.getItem(k));
-  if(localStorage.getItem('md_seed110')!=='1'){
+  const had=['md_seed16','md_seed17','md_seed18','md_seed19','md_seed110','md_seed111','md_seed112','md_seed113','md_seed114','md_seed115','md_seed115b'].some(k=>localStorage.getItem(k));
+  if(localStorage.getItem('md_seed115b')!=='1'){
     const ex=notes.find(n=>/^# Tagpad changelog/.test(n.text));
     if(ex){if(!ex.file)ex.text=CHANGELOG}
     else if(!had){
       if(notes.length===1&&!notes[0].text.trim())notes=[];
       notes.unshift({id:Date.now(),text:CHANGELOG});
     }
-    localStorage.setItem('md_seed110','1');localStorage.setItem('md_notes',JSON.stringify(notes));
+    localStorage.setItem('md_seed115b','1');localStorage.setItem('md_notes',JSON.stringify(notes));
+  }
+  /* built-in keyboard shortcuts note: added once, below the changelog note if there is one; it stays deleted if you delete it */
+  if(localStorage.getItem('md_keysnote')!=='1'){
+    if(!notes.some(n=>/^# Tagpad keyboard shortcuts/.test(n.text))){
+      const at=notes.findIndex(n=>/^# Tagpad changelog/.test(n.text));
+      notes.splice(at<0?notes.length:at+1,0,{id:Date.now()+1,text:SHORTCUTS});
+    }
+    localStorage.setItem('md_keysnote','1');localStorage.setItem('md_notes',JSON.stringify(notes));
   }
 }catch(e){}
 let cur=notes[0].id,filter=null;
@@ -139,7 +167,7 @@ function setNoBtn(on){
   document.body.classList.toggle('nobtn',on);
   lab($('hide'),on?'⚙':'🏷',on?'Show buttons':'Tags only');
   $('hide').setAttribute('aria-pressed',on);
-  $('hide').title=on?'Show all the buttons again (Alt+H)':'Hide every button so only the tags show (Alt+H)';
+  $('hide').title=on?'Show all the buttons again (Alt+H)':'Hide the buttons, except new note, delete and Visual formatting (Alt+H)';
 }
 function setFocus(on){
   focused=on;if(!booting)try{localStorage.setItem('md_focus',on?'1':'0')}catch(e){}
@@ -156,38 +184,59 @@ function setView(v,focus){
 }
 function focusPane(){if(view==='split')$('ed').focus();else if(view==='vis'&&$('prev').isContentEditable)$('prev').focus()}
 function go(v){setView(v,false);render(false);focusPane()}
-const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');/* quotes too, so text placed inside an attribute (a link's href) cannot break out of it */
+/* Front matter = a block between two --- lines at the very top that really looks like properties (key: value, "- item",
+   an indented line or a # comment). Ordinary text between two dividers is not front matter. */
+function fmOf(t){
+  const m=t.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);if(!m)return null;
+  const ls=m[1].split('\n').filter(l=>l.trim()),key=/^[^\s#:\-][^:]*:(\s|$)/;
+  return ls.some(l=>key.test(l))&&ls.every(l=>key.test(l)||/^(\s|#|-\s)/.test(l))?{all:m[0],body:m[1]}:null;
+}
+/* A note's title: its first # heading, else its first line of text (front matter is skipped) */
+function titleOf(t){
+  const fm=fmOf(t);if(fm)t=t.slice(fm.all.length);
+  return ((t.match(/^#\s+(.*)/m)||[,t.trim().split('\n')[0]])[1]||'').trim()||'Untitled';
+}
 function tagsOf(t){
-  const s=new Set();
-  t=t.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'');
-  const fm=t.match(/^---\n([\s\S]*?)\n---/);
-  if(fm){const m=fm[1].match(/tags:\s*(\[.*?\]|[^\n]*(?:\n\s*-\s*.*)*)/);
+  const s=new Set();t=nl(t);
+  const fm=fmOf(t);
+  if(fm){const m=fm.body.match(/^tags:[ \t]*(\[[^\]]*\]|[^\n]*(?:\n[ \t]*-[ \t]+.*)*)/m);
     if(m)m[1].replace(/\[|\]|(^|\n)\s*-\s+/g,' ').split(/[,\s]+/).filter(Boolean).forEach(x=>s.add(x.replace(/^#/,'')));
-    t=t.slice(fm[0].length);}
+    t=t.slice(fm.all.length);}
+  t=t.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'');
   for(const m of t.matchAll(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu))s.add(m[2]);
   return [...s];
 }
 function tagBtn(t,sel,ed){return `<a class="tag${sel?' sel':''}"${ed?' contenteditable="false"':''} data-tag="${esc(t)}">#${esc(t)}</a>`}
 function md(src,tg){/* tg = tagged for Visual mode: each block remembers its source line (data-s) */
-  let blocks=[],raws=[];
-  const fm=(src.match(/^---\n[\s\S]*?\n---\n?/)||[''])[0];src=src.slice(fm.length);
+  src=nl(src);let blocks=[],raws=[];
+  const fm=(fmOf(src)||{all:''}).all;src=src.slice(fm.length);
   src=src.replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>{raws.push(m);blocks.push('<pre><code'+(tg?' contenteditable="plaintext-only"':'')+'>'+esc(c)+'</code></pre>');return '\u0000'+(blocks.length-1)+'\u0000'});
   const lines=src.split('\n');
   if(tg)ps={fm,raw:lines.map(x=>x.replace(/\u0000(\d+)\u0000/g,(_,k)=>raws[k])),base:{},ok:true};
   let out=[],inList=false;
+  /* bold, italic, strikethrough, links, #tags and inline code inside one line of (already escaped) text.
+     Inline code is set aside first and put back last, so nothing inside `backticks` is treated as formatting or a #tag */
+  const inline=t=>{
+    const codes=[];
+    return t.replace(/`([^`]+)`/g,(_,c)=>{codes.push(c);return '\u0001'+(codes.length-1)+'\u0001'})
+       .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>')
+       .replace(/(^|[^~])~~(?=[^\s~])(.*?[^\s~])~~(?!~)/g,'$1<s>$2</s>')
+       .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank">$1</a>')
+       .replace(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu,(x,a,t)=>a+tagBtn(t,filter===t,tg)+(tg?'\u200b':''))
+       .replace(/\u0001(\d+)\u0001/g,(_,i)=>'<code>'+codes[i]+'</code>');
+  };
+  /* the kind of line (heading, bullet, quote...) is decided first, so the * of a bullet is never read as italics */
   lines.forEach((line,i)=>{
     const A=tg?' data-s="'+i+'"':'';
-    let l=esc(line),m;
-    l=l.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>')
-       .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank">$1</a>')
-       .replace(/(^|\s)#([\p{L}\p{N}_\-\/]*\p{L}[\p{L}\p{N}_\-\/]*)/gu,(x,a,t)=>a+tagBtn(t,filter===t,tg)+(tg?'\u200b':''));
+    const l=esc(line);let m;
     if(m=l.match(/^\u0000(\d+)\u0000$/)){close();out.push(blocks[m[1]].replace('<pre>','<pre'+A+'>'))}
-    else if(m=l.match(/^(#{1,6})\s+(.*)/)){close();out.push(`<h${m[1].length}${A}>${m[2]}</h${m[1].length}>`)}
-    else if(m=l.match(/^\s*[-*]\s+\[( |x)\]\s+(.*)/i)){open();out.push(`<li style="list-style:none"${A}><input type=checkbox${tg?' contenteditable="false"':' disabled'}${m[1]!=' '?' checked':''}> ${m[2]}</li>`)}
-    else if(m=l.match(/^\s*[-*]\s+(.*)/)){open();out.push(`<li${A}>${m[1]}</li>`)}
-    else if(m=l.match(/^&gt;\s?(.*)/)){close();out.push(`<blockquote${A}>${m[1]}</blockquote>`)}
+    else if(m=l.match(/^(#{1,6})\s+(.*)/)){close();out.push(`<h${m[1].length}${A}>${inline(m[2])}</h${m[1].length}>`)}
+    else if(m=l.match(/^\s*[-*]\s+\[( |x)\]\s+(.*)/i)){open();out.push(`<li style="list-style:none"${A}><input type=checkbox${tg?' contenteditable="false"':' disabled'}${m[1]!=' '?' checked':''}>${inline(m[2])}</li>`)}
+    else if(m=l.match(/^\s*[-*]\s+(.*)/)){open();out.push(`<li${A}>${inline(m[1])}</li>`)}
+    else if(m=l.match(/^&gt;\s?(.*)/)){close();out.push(`<blockquote${A}>${inline(m[1])}</blockquote>`)}
     else if(/^---+$/.test(l)){close();out.push(`<hr${A}>`)}
-    else{close();out.push(l.trim()?`<p${A}>${l}</p>`:'')}
+    else{close();out.push(l.trim()?`<p${A}>${inline(l)}</p>`:'')}
   });
   close();function open(){if(!inList){out.push('<ul>');inList=true}}function close(){if(inList){out.push('</ul>');inList=false}}
   return out.join('\n').replace(/\u0000(\d+)\u0000/g,(_,i)=>blocks[i]);
@@ -208,6 +257,7 @@ function inlOne(c){
   if(t==='INPUT')return '';
   if(t==='B'||t==='STRONG')return mark('**',inl(c));
   if(t==='I'||t==='EM')return mark('*',inl(c));
+  if(t==='S'||t==='DEL'||t==='STRIKE')return mark('~~',inl(c));
   if(t==='CODE')return c.textContent?'`'+c.textContent+'`':'';
   if(t==='A'&&c.dataset.tag!=null)return c.textContent;
   if(t==='A')return '['+inl(c)+']('+(c.getAttribute('href')||'')+')';
@@ -223,7 +273,7 @@ function blockMd(el){
   }
   if(t==='HR')return '---';
   if(/^H[1-6]$/.test(t)){const x=inl(el).trim();return x?'#'.repeat(+t[1])+' '+x:''}
-  if(t==='LI'){const cb=[...el.children].find(k=>k.tagName==='INPUT'&&k.type==='checkbox');return (cb?'- ['+(cb.checked?'x':' ')+'] ':'- ')+inl(el).trim()}
+  if(t==='LI'){const cb=[...el.children].find(k=>k.tagName==='INPUT'&&k.type==='checkbox');const b=((ps.raw[+el.dataset.s]||'').match(/^\s*[-*](?=\s)/)||['-'])[0];/* keep the indent and bullet character the line had */return b+(cb?' ['+(cb.checked?'x':' ')+'] ':' ')+inl(el).trim()}
   if(t==='BLOCKQUOTE'){const x=inl(el).trim();return x?'> '+x:''}
   return inl(el).trim();
 }
@@ -267,6 +317,60 @@ function prepPrev(n){
   ps.ok=!n.text.trim()||prevToMd()===n.text;
   p.contentEditable=ps.ok?'true':'false';$('vwarn').hidden=ps.ok;
 }
+/* Checklists in Visual mode: the Task button turns the selected lines into checkbox items (or back into plain items) */
+let pendingTask=false;
+function curBlock(){
+  const s=getSelection();if(!s.rangeCount)return null;
+  let n=s.anchorNode;if(n&&n.nodeType===3)n=n.parentElement;
+  const b=n&&n.closest?n.closest('li,p,div,h1,h2,h3,h4,h5,h6,blockquote'):null;
+  return b===$('prev')?null:b;
+}
+const taskBox=li=>[...li.children].find(k=>k.tagName==='INPUT'&&k.type==='checkbox');
+function addTask(li){
+  if(taskBox(li))return;
+  const c=document.createElement('input');c.type='checkbox';c.contentEditable='false';
+  li.insertBefore(c,li.firstChild);li.style.listStyle='none';
+}
+function dropTask(li){
+  const c=taskBox(li);if(!c)return;
+  c.remove();li.style.listStyle='';
+}
+function caretFix(li){/* keep the caret in the text, never in front of the checkbox */
+  const s=getSelection(),a=s.anchorNode;
+  if(a&&a.nodeType===3&&li.contains(a))return;
+  const r=document.createRange();r.selectNodeContents(li);r.collapse(false);s.removeAllRanges();s.addRange(r);
+}
+/* The browser's list command moves a plain cursor to the start of the line, so remember how much text follows it and put it back */
+function toggleList(){
+  const s=getSelection(),b=curBlock();let tail=-1;
+  if(b&&s.isCollapsed){const r=document.createRange();r.selectNodeContents(b);r.setStart(s.anchorNode,s.anchorOffset);tail=r.toString().length}
+  document.execCommand('insertUnorderedList');
+  const nb=curBlock();if(tail<0||!nb)return;
+  const w=document.createTreeWalker(nb,NodeFilter.SHOW_TEXT),ts=[];while(w.nextNode())ts.push(w.currentNode);
+  for(const t of ts.reverse()){if(tail<=t.length){s.collapse(t,t.length-tail);return}tail-=t.length}
+}
+function toggleTask(){
+  const root=$('prev');
+  if(!curBlock()||curBlock().tagName!=='LI')toggleList();
+  const s=getSelection();if(!s.rangeCount)return;
+  const r=s.getRangeAt(0),lis=[...root.querySelectorAll('li')].filter(li=>r.intersectsNode(li));
+  if(!lis.length)return;
+  const allOn=lis.every(taskBox);
+  lis.forEach(li=>allOn?dropTask(li):addTask(li));
+  caretFix(lis[lis.length-1]);
+}
+function taskEnter(e){/* Enter in a checklist item: continue the list; Enter on an empty item ends it */
+  const li=curBlock();
+  if(!li||li.tagName!=='LI'||!taskBox(li))return false;
+  if(!inl(li).trim()){e.preventDefault();dropTask(li);document.execCommand('insertParagraph');onPrevInput();return true}
+  pendingTask=true;return false;
+}
+function taskAfterEnter(e){
+  if(!pendingTask||e.inputType!=='insertParagraph')return;
+  pendingTask=false;
+  const li=curBlock();
+  if(li&&li.tagName==='LI'&&!taskBox(li)){addTask(li);caretFix(li)}
+}
 function onPrevInput(){
   if(view!=='vis'||!ps.ok)return;
   const n=notes.find(x=>x.id===cur),t=prevToMd();
@@ -289,21 +393,33 @@ function render(full=true,keep=false){
   $('dn').disabled=!(ci>=0&&ci<vlist.length-1&&!!vlist[ci+1].pinned===pn);
   vlist.forEach(x=>{
     const d=document.createElement('div');d.className='item'+(x.id===cur?' on':'');
-    const title=(x.text.match(/^#\s+(.*)/m)||[,x.text.split('\n')[0]||'Untitled'])[1]||'Untitled';
-    d.innerHTML=`<b>${x.pinned?'📌 ':''}${esc(title)}</b><small>${tagsFor(x).tags.map(t=>'#'+t).join(' ')||'&nbsp;'}</small>`;
-    d.onclick=()=>{cur=x.id;closeNav();render()};$('list').appendChild(d)});
+    d.innerHTML=`<b>${x.pinned?'📌 ':''}${esc(titleOf(x.text))}</b><small>${tagsFor(x).tags.map(t=>'#'+t).join(' ')||'&nbsp;'}</small>`;
+    d.onclick=()=>{delDisarm();cur=x.id;closeNav();render()};$('list').appendChild(d)});
   if(filter)$('list').insertAdjacentHTML('afterbegin',`<div class="item" style="color:var(--ac)" onclick="filter=null;render(false)">Filter: #${esc(filter)} ✕ (clear)</div>`);
 }
 document.addEventListener('click',e=>{if($('prev').isContentEditable&&e.target.closest('#prev'))return;const t=e.target.closest('[data-tag]');if(t){const g=t.dataset.tag;filter=filter===g?null:g;render(false)}});
 $('ed').addEventListener('input',e=>{const n=notes.find(x=>x.id===cur);n.text=e.target.value;persist(n);render(false)});
 $('search').addEventListener('input',()=>render(false));
-$('new').onclick=()=>{const id=Date.now();const n={id,text:'# New note\n\n'};notes.unshift(n);cur=id;persist(n);closeNav();if(view==='read')setView(lastEdit);render();focusPane()};
+$('new').onclick=()=>{delDisarm();const id=Date.now();const n={id,text:'# New note\n\n'};notes.unshift(n);cur=id;persist(n);closeNav();if(view==='read')setView(lastEdit);render();focusPane()};
+/* Two-step delete: the first click arms the button, a second click within 3 seconds deletes.
+   (A pop-up confirm() box is silently blocked when Tagpad runs inside a sandboxed preview, such as inside Claude.) */
+let delArm=0;
+function delDisarm(){clearTimeout(delArm);delArm=0;const b=$('del');b.textContent='🗑';b.classList.remove('armed');b.title='Delete current note'}
 $('del').onclick=()=>{
   const i=notes.findIndex(x=>x.id===cur);
-  if(i<0||!confirm(dir?'Delete this note?\n\nIts .md file will be moved to the ".trashtagpad" folder inside your notes folder.':'Delete this note?\n\nIt will be removed permanently. (Connect a folder to keep deleted notes in a ".trashtagpad" folder.)'))return;
+  if(i<0)return;
+  if(!delArm){
+    const b=$('del');b.textContent='Delete?';b.classList.add('armed');
+    b.title=dir?'Click again to delete. The .md file moves to the ".trashtagpad" folder.':'Click again to delete. The note is removed permanently (connect a folder to keep deleted notes).';
+    delArm=setTimeout(delDisarm,3000);return;
+  }
+  delDisarm();
   const [gone]=notes.splice(i,1);tc.delete(gone.id);
   if(timers[gone.id]){clearTimeout(timers[gone.id]);delete timers[gone.id];busy--}
-  if(dir)enqueue(()=>trashNote(gone.file,gone.text));
+  if(dir){
+    const gf=gone.file&&gone.file.toLowerCase();if(gf)doomed.add(gf);/* so a refresh already under way doesn't bring it back */
+    enqueue(()=>trashNote(gone.file,gone.text,gone.eol,(disk.get(gone)||{}).raw)).then(()=>doomed.delete(gf));
+  }
   if(!notes.length)notes.push({id:Date.now(),text:''});
   cur=notes[Math.min(i,notes.length-1)].id;
   save();render();
@@ -325,11 +441,10 @@ $('cp').onclick=async()=>{
 
 /* ---------- Folder storage (File System Access API: Chrome, Edge, Brave) ---------- */
 const FS=!!window.showDirectoryPicker;
-let dir=null,pending=null,msg='',busy=0,timers={},q=Promise.resolve();
-const titleOf=t=>((t.match(/^#\s+(.*)/m)||[,t.split('\n')[0]||'Untitled'])[1]||'Untitled');
+let dir=null,pending=null,msg='',note='',busy=0,timers={},q=Promise.resolve();
 function status(){
   $('fold').style.display=FS?'':'none';
-  $('st').textContent=msg||(dir?'📁 Saving as .md files in "'+dir.name+'"':pending?'📁 Click Folder to reconnect "'+pending.name+'"':FS?'Notes are only in this browser. Click Folder to also save them as .md files on your disk.':'Folder saving needs Chrome, Edge or Brave. Use Export for backups.');
+  $('st').textContent=msg||note||(dir?'📁 Saving as .md files in "'+dir.name+'"':pending?'📁 Click Folder to reconnect "'+pending.name+'"':FS?'Notes are only in this browser. Click Folder to also save them as .md files on your disk.':'Folder saving needs Chrome, Edge or Brave. Use Export for backups.');
 }
 const idb=(m,k,v)=>new Promise((res,rej)=>{
   const r=indexedDB.open('md_notepad',1);
@@ -338,43 +453,77 @@ const idb=(m,k,v)=>new Promise((res,rej)=>{
   r.onsuccess=()=>{const s=r.result.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv');
     const x=m==='get'?s.get(k):s.put(v,k);x.onsuccess=()=>res(x.result);x.onerror=()=>rej(x.error)};
 });
-function fname(n){
-  const b=titleOf(n.text).replace(/[\\\/:*?"<>|#^\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,80)||'Untitled';
-  let f=b+'.md',i=2;
-  while(notes.some(x=>x!==n&&x.file&&x.file.toLowerCase()===f.toLowerCase()))f=b+' ('+(i++)+').md';
-  return f;
+/* The .md files are the real notes. For every note with a file we remember what that file held when Tagpad last read or
+   wrote it (raw, mt), and whether its name follows the note's title (own). Before writing, the file is compared with
+   that memory, so a change made in Obsidian or another app is always noticed and never overwritten. */
+const disk=new WeakMap();
+const baseOf=t=>titleOf(t).replace(/[\\\/:*?"<>|#^\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,80)||'Untitled';
+const namedAfter=(file,text)=>file.replace(/\.md$/i,'').replace(/ \(\d+\)$/,'').toLowerCase()===baseOf(text).replace(/ \(\d+\)$/,'').toLowerCase();
+async function readFile(name){/* null = there is no such file */
+  try{const f=await (await dir.getFileHandle(name)).getFile();return {raw:await f.text(),mt:f.lastModified}}
+  catch(e){if(e.name==='NotFoundError')return null;throw e}
 }
+async function taken(name){
+  try{await dir.getFileHandle(name);return true}catch(e){if(e.name==='NotFoundError')return false;if(e.name==='TypeMismatchError')return true;throw e}
+}
+async function freeName(n,b){/* first name used by no note and by no file on disk */
+  for(let i=1;;i++){
+    const f=b+(i>1?' ('+i+')':'')+'.md',k=f.toLowerCase();
+    if(n.file&&n.file.toLowerCase()===k)return n.file;
+    if(!notes.some(x=>x!==n&&x.file&&x.file.toLowerCase()===k)&&!await taken(f))return f;
+  }
+}
+const stampNow=()=>{const d=new Date(),p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'.'+p(d.getMinutes())+'.'+p(d.getSeconds())};
+let noteT=0;function notice(t){note=t;clearTimeout(noteT);noteT=setTimeout(()=>{note='';status()},20000);status()}
 /* Deleted (or fully cleared) notes are moved into a ".trashtagpad" folder inside the notes folder instead of being erased.
    The folder is created the first time it is needed. */
-async function trashNote(file,text){
+/* Writes a copy of some text into ".trashtagpad" (created on first use). label says why it is there: deleted or replaced. */
+async function trashCopy(base,body,label){
+  const td=await dir.getDirectoryHandle('.trashtagpad',{create:true});
+  const stamp=stampNow();
+  let name=base+' ('+label+' '+stamp+').md',i=2;
+  for(;;){try{await td.getFileHandle(name);name=base+' ('+label+' '+stamp+') ('+(i++)+').md'}catch(e){break}}
+  const w=await (await td.getFileHandle(name,{create:true})).createWritable();await w.write(body);await w.close();
+}
+async function trashNote(file,text,eol,known){/* known = what Tagpad last saw in the file */
   if(!dir)return;
   let body=text;
-  if(!(body&&body.trim())&&file){try{body=await (await (await dir.getFileHandle(file)).getFile()).text()}catch(e){body=''}}
+  const now=file?await readFile(file):null;
+  if(!(body&&body.trim()))body=now?now.raw:'';
+  else if(body)body=withEol(body,eol);/* the kept copy has the same line endings as the original file */
   if(body&&body.trim()){
-    const td=await dir.getDirectoryHandle('.trashtagpad',{create:true});
-    const base=(file||titleOf(text||body).replace(/[\\\/:*?"<>|#^\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,80)||'Untitled').replace(/\.md$/i,'');
-    const d=new Date(),p=x=>String(x).padStart(2,'0');
-    const stamp=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'.'+p(d.getMinutes())+'.'+p(d.getSeconds());
-    let name=base+' (deleted '+stamp+').md',i=2;
-    for(;;){try{await td.getFileHandle(name);name=base+' (deleted '+stamp+') ('+(i++)+').md'}catch(e){break}}
-    const w=await (await td.getFileHandle(name,{create:true})).createWritable();await w.write(body);await w.close();
+    const base=(file||baseOf(text||body)).replace(/\.md$/i,'');
+    await trashCopy(base,body,'deleted');
+    /* the file was also changed in another app: keep that version too */
+    if(now&&known!==undefined&&now.raw!==known&&now.raw!==body&&now.raw.trim())await trashCopy(base,now.raw,'deleted, changed outside Tagpad');
   }
   if(file){try{await dir.removeEntry(file)}catch(e){if(e.name!=='NotFoundError')throw e}}
 }
 async function writeNote(n){
   if(!dir)return;
   if(!n.text.trim()){/* cleared note: move its file to the trash so the old text can't come back (and isn't lost) */
-    if(n.file){await trashNote(n.file,'');delete n.file;save()}
+    if(n.file){await trashNote(n.file,'');delete n.file;disk.delete(n);save()}
     return;
   }
-  const f=fname(n);
-  const w=await (await dir.getFileHandle(f,{create:true})).createWritable();
-  await w.write(n.text);await w.close();
+  const m=disk.get(n),now=n.file?await readFile(n.file):null,body=withEol(n.text,n.eol);
+  let f=n.file,own=m?m.own:true;
+  if(now&&m&&now.raw!==m.raw&&now.raw!==body){
+    /* changed both here and in another app: that app's version keeps the file, this one gets its own */
+    const o=norm({id:Date.now()+Math.random(),text:now.raw,file:n.file,t:now.mt});if(n.pinned)o.pinned=true;
+    disk.set(o,{raw:now.raw,mt:now.mt,own:m.own});
+    f=await freeName({},n.file.replace(/\.md$/i,'')+' (Tagpad copy '+stampNow()+')');own=false;
+    notes.splice(notes.indexOf(n)+1,0,o);n.file=undefined;
+    notice('⚠ "'+o.file+'" was also changed outside Tagpad. Both versions are kept: yours is now "'+f+'".');
+  }else if(!f||(own&&!namedAfter(f,n.text)))f=await freeName(n,baseOf(n.text));
+  const h=await dir.getFileHandle(f,{create:true}),w=await h.createWritable();
+  await w.write(body);await w.close();
   if(n.file&&n.file.toLowerCase()!==f.toLowerCase()){try{await dir.removeEntry(n.file)}catch(e){}}
-  n.file=f;save();
+  const nf=await h.getFile();disk.set(n,{raw:await nf.text(),mt:nf.lastModified,own});
+  const split=!n.file&&m;n.file=f;save();if(split)render(false,true);
 }
 const enqueue=fn=>(q=q.then(fn).then(()=>true,e=>{console.error(e);msg='⚠ Could not save to the folder ('+(e.name||'error')+'). Click Folder to reconnect.';status();return false}));
 function persist(n){
+  n.t=Date.now();/* when the text last changed: used to pick the newer copy when a folder is reconnected */
   save();if(!dir)return;
   if(timers[n.id])clearTimeout(timers[n.id]);else busy++;
   timers[n.id]=setTimeout(async()=>{
@@ -383,28 +532,88 @@ function persist(n){
     busy--;if(ok&&!busy){msg='';status()}
   },700);
 }
-async function attach(h){
-  dir=h;msg='';
+async function attach(h){attaching++;try{await attachTo(h)}finally{attaching--}}
+async function attachTo(h){
+  dir=h;msg='';delDisarm();
   const found=[];
   for await(const [name,e] of h.entries()){
-    if(e.kind==='file'&&/\.md$/i.test(name)){const f=await e.getFile();found.push({text:await f.text(),file:name,t:f.lastModified})}
+    if(e.kind==='file'&&/\.md$/i.test(name)){const f=await e.getFile();{const raw=await f.text();found.push(norm({text:raw,raw,file:name,mt:f.lastModified}))}}
   }
   let order=[];try{order=JSON.parse(localStorage.getItem('md_order')||'[]')}catch(e){}
   const oi=new Map(order.map((f,i)=>[f,i])),pos=f=>oi.has(f)?oi.get(f):-1;/* new files (-1) go on top */
-  found.sort((a,b)=>pos(a.file)-pos(b.file)||b.t-a.t);
-  const base=Date.now();found.forEach((x,i)=>{x.id=base+i;delete x.t});
+  found.sort((a,b)=>pos(a.file)-pos(b.file)||b.mt-a.mt);
+  const base=Date.now();found.forEach((x,i)=>{x.id=base+i;x.t=x.mt});
   let pins=[];try{pins=JSON.parse(localStorage.getItem('md_pins')||'[]')}catch(e){}
   const pf=new Set(pins),pt=new Set(notes.filter(n=>n.pinned).map(n=>n.text));
   found.forEach(x=>{if(pf.has(x.file)||pt.has(x.text))x.pinned=true});
   const have=new Set(found.map(x=>x.text));
-  const extra=notes.filter(n=>n.text.trim()&&!have.has(n.text)).map(n=>({id:n.id,text:n.text,pinned:n.pinned}));
+  /* Same folder as last time: a browser note that points at one of its files but differs from it is a second copy of that
+     file, not a new note. The newer copy wins and the older one is kept in .trashtagpad, so nothing is lost and no
+     "Title (2).md" appears. A different folder, or a note that was never saved to this folder, is still treated as new. */
+  let same=false;try{const prev=await idb('get','dir');same=!!prev&&await prev.isSameEntry(h)}catch(e){}
+  const byFile=new Map(found.map(x=>[x.file.toLowerCase(),x]));
+  const extra=[],wins=[];
+  for(const n of notes){
+    if(!n.text.trim()||have.has(n.text))continue;
+    const d=same&&n.file?byFile.get(n.file.toLowerCase()):null;
+    if(d){
+      const browserWins=(n.t||0)>d.mt;
+      const loser=browserWins?d.raw:withEol(n.text,n.eol);
+      if(await enqueue(()=>trashCopy(d.file.replace(/\.md$/i,''),loser,'replaced'))){
+        if(browserWins){d.text=n.text;d.eol=n.eol;d.t=n.t;if(n.pinned)d.pinned=true;wins.push(d)}
+        continue;
+      }/* the older copy could not be kept: fall through and keep both notes, as before */
+    }
+    extra.push({id:n.id,text:n.text,pinned:n.pinned,eol:n.eol,t:n.t});
+  }
+  found.forEach(x=>{disk.set(x,{raw:x.raw,mt:x.mt,own:namedAfter(x.file,nl(x.raw))});delete x.mt;delete x.raw});
   notes=found.concat(extra);
   if(!notes.length)notes=[{id:Date.now(),text:''}];
   cur=notes[0].id;filter=null;
-  render();status();
-  for(const n of extra)await enqueue(()=>writeNote(n));
-  if(!busy){msg=msg;status()}
+  save();render();status();
+  for(const n of [...extra,...wins])await enqueue(()=>writeNote(n));
+  status();
 }
+/* Coming back to the Tagpad window: pick up what other apps did to the folder (edited, added or renamed files).
+   Notes with typing still waiting to be saved are left alone; writeNote sorts those out. */
+let attaching=0,syncing=false;const doomed=new Set();
+function refresh(){if(dir&&!attaching&&!syncing){syncing=true;q=q.then(syncFolder).catch(e=>console.warn(e)).then(()=>{syncing=false})}}
+async function syncFolder(){
+  const d=dir,seen=new Set(),news=[];let changed=false,redraw=false;
+  if(!d||attaching)return;
+  const byFile=()=>new Map(notes.filter(n=>n.file).map(n=>[n.file.toLowerCase(),n]));
+  const files=[];for await(const [name,e] of d.entries())if(e.kind==='file'&&/\.md$/i.test(name))files.push([name,e]);
+  for(const [name,e] of files){
+    const k=name.toLowerCase();seen.add(k);
+    const n=byFile().get(k),m=n&&disk.get(n);
+    let f;try{f=await e.getFile()}catch(x){continue}/* gone again */
+    if(m&&m.mt===f.lastModified)continue;
+    const raw=await f.text();
+    if(!n){news.push({name,raw,mt:f.lastModified});continue}
+    if(!m||timers[n.id]||disk.get(n)!==m||!notes.includes(n))continue;
+    if(raw!==m.raw){
+      delete n.eol;n.text=raw;norm(n);n.t=f.lastModified;changed=true;if(n.id===cur)redraw=true;
+    }
+    disk.set(n,{raw,mt:f.lastModified,own:m.own});
+  }
+  if(dir!==d||attaching)return;
+  for(const x of news){
+    const k=x.name.toLowerCase();if(doomed.has(k)||byFile().has(k))continue;
+    /* same text as a note whose file has disappeared = the file was renamed */
+    const old=notes.find(n=>n.file&&!seen.has(n.file.toLowerCase())&&(disk.get(n)||{}).raw===x.raw);
+    const n=old||norm({id:Date.now()+Math.random(),text:x.raw,t:x.mt});
+    n.file=x.name;disk.set(n,{raw:x.raw,mt:x.mt,own:namedAfter(x.name,nl(x.raw))});
+    if(!old)notes.unshift(n);
+    changed=true;
+  }
+  if(!changed)return;
+  save();
+  const ed=$('ed'),a=ed.selectionStart,b=ed.selectionEnd;
+  render(redraw,!redraw);
+  if(redraw)ed.setSelectionRange(a,b);
+}
+addEventListener('focus',refresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 $('fold').onclick=async()=>{
   try{
     if(pending&&(await pending.requestPermission({mode:'readwrite'}))==='granted'){const h=pending;pending=null;await attach(h);return}
@@ -430,6 +639,7 @@ $('impf').onchange=async e=>{
     if(!Array.isArray(arr))throw 0;
     const have=new Set(notes.map(n=>n.text));let add=0,id=Date.now();
     for(const x of [...arr].reverse()){
+      if(x&&typeof x.text==='string')x.text=nl(x.text);
       if(x&&typeof x.text==='string'&&x.text.trim()&&!have.has(x.text)){
         const n={id:id++,text:x.text,pinned:!!x.pinned};notes.unshift(n);have.add(x.text);add++;persist(n);
       }
@@ -486,7 +696,7 @@ $('cd-ask').onchange=e=>{askConn=e.target.checked;try{localStorage.setItem('md_a
 $('hide').onclick=()=>setNoBtn(!nobtn);
 $('focus').onclick=()=>setFocus(!focused);
 $('m-edit').onclick=()=>go('split');$('m-vis').onclick=()=>go('vis');$('m-read').onclick=()=>go('read');
-$('prev').addEventListener('input',onPrevInput);
+$('prev').addEventListener('input',e=>{taskAfterEnter(e);onPrevInput()});
 $('prev').addEventListener('focusout',e=>{if(view==='vis'&&dirty&&!$('prev').contains(e.relatedTarget)){dirty=false;render(false)}});/* re-draw so typed #tags become pills */
 $('prev').addEventListener('paste',e=>{
   if(!$('prev').isContentEditable)return;e.preventDefault();
@@ -497,6 +707,7 @@ $('prev').addEventListener('paste',e=>{
 });
 $('prev').addEventListener('drop',e=>{if($('prev').isContentEditable)e.preventDefault()});
 $('prev').addEventListener('keydown',e=>{/* Ctrl/Cmd+B and +I, handled here so they behave the same in every browser */
+  if($('prev').isContentEditable&&e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&taskEnter(e))return;
   if(!$('prev').isContentEditable||!(e.ctrlKey||e.metaKey)||e.altKey)return;
   const k=e.key.toLowerCase();if(k==='b'||k==='i'){e.preventDefault();document.execCommand(k==='b'?'bold':'italic');onPrevInput()}
 });
@@ -512,7 +723,7 @@ $('fmt').addEventListener('click',e=>{
     if(r){sel.removeAllRanges();sel.addRange(r)}
     if(u&&/^https?:/i.test(u))x('createLink',false,u);
   }
-  else if(c==='ul')x('insertUnorderedList');else if(c==='quote')x('formatBlock',false,'blockquote');
+  else if(c==='ul')toggleList();else if(c==='task')toggleTask();else if(c==='quote')x('formatBlock',false,'blockquote');
   else if(c==='hr')x('insertHorizontalRule');else x('formatBlock',false,c);
   onPrevInput();
 });
