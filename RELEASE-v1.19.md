@@ -71,4 +71,4 @@ Tagpad has its own icon in the browser tab. On Windows, `Make Tagpad shortcut.cm
 
 Visual has a Refresh button (`Alt+R`) that formats the Markdown you typed. You can hide the controls at the bottom left (`Alt+C`), and lists have more room to breathe.
 
-Download `tagpad.html`. Export a JSON backup from your old version first. Full details are in [CHANGELOG.md](CHANGELOG.md).
+Download `tagpad.html`. Export a JSON backup from your old version first. Full details are in [tagpadchangelog.md](tagpadchangelog.md).
