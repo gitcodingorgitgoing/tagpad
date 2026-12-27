@@ -8,7 +8,6 @@ Tagpad is a Markdown notepad that lives in a single HTML file. No install, no ac
 
 It was built for a simple workflow: you take notes (book notes, study notes, chat logs, research) and drop `#tags` wherever they occur to you. When you're done, one button copies every tag from the note in a tidy block you can paste at the top of the note in Obsidian or any other Markdown app.
 
-![Tagpad showing a tag bar, note list and live preview](docs/screenshot.png)
 
 ## Why Tagpad
 
