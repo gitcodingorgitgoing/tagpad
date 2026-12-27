@@ -1,3 +1,5 @@
+<p align="center"><img src="icon.png" width="120" alt="Tagpad icon: a stone tag carved with a hash"></p>
+
 # Tagpad
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/spiderdum9d)
@@ -19,7 +21,7 @@ It was built for a simple workflow: you take notes (book notes, study notes, cha
 
 ## Quick start
 
-1. Download `tagpad.html` from this repository.
+1. Download `tagpad.html`: click the file above, then the **Download raw file** button.
 2. Open it in Chrome, Edge, Brave, Firefox or Safari.
 3. Click **+** to create a note and start typing. Write `#ideas` anywhere and it becomes a pill.
 
@@ -53,7 +55,7 @@ Tip: bookmark the file, and always open it from the same place. Browsers keep no
 - **One active tab.** If you open Tagpad in a second tab, the first one pauses so they can't overwrite each other's notes. Click **Use Tagpad here** to switch back.
 - **Export / Import** all notes as a JSON backup, including pins and order.
 - **Responsive layout.** The toolbar wraps and shrinks to icons, editor and preview stack on narrow windows, and the notes list becomes a slide-in drawer on phone-sized windows.
-- **Built-in notes:** a changelog and a list of keyboard shortcuts come with the app. Delete them if you don't want them; they stay deleted unless you click **Restore built-in notes** under Export and Import. The same text is in `tagpadchangelog.md` and `keyboardshortcuts.md`.
+- **Built-in notes:** a changelog and a list of keyboard shortcuts come with the app. Delete them if you don't want them; they stay deleted unless you click **Restore built-in notes** under Export and Import. The changelog is also in [tagpadchangelog.md](tagpadchangelog.md), and the main shortcuts are under [Keyboard shortcuts](#keyboard-shortcuts).
 
 ## Visual mode
 
@@ -177,7 +179,7 @@ Tagpad makes no network requests, and since v1.18 the file also tells the browse
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [tagpadchangelog.md](tagpadchangelog.md).
 
 ## License
 
