@@ -1,5 +1,7 @@
 # Tagpad
+
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/spiderdum9d)
+
 **Take notes. Tag them as you go. Copy the tags when you're done.**
 
 Tagpad is a Markdown notepad that lives in a single HTML file. No install, no account, no server, no internet connection. Double-click the file and start writing. Anything you type as `#tag` turns into a clickable pill, so you can filter your notes by tag in one click.
