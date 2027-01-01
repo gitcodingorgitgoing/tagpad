@@ -2,6 +2,13 @@
 
 #tagpad #changelog
 
+## v1.19 mobile
+- Everything in v1.19, with bigger buttons, tags and tick boxes for fingers.
+- Copy backup and Paste backup move all your notes as text, for phone apps where Export or Import does nothing.
+- If the app you open Tagpad in can't save notes, Tagpad keeps working and a warning tells you.
+- Link works in apps that block pop-ups, and Copy tags works in Visual and Read in apps with a limited clipboard.
+- With the phone held sideways, the notes list keeps its room and the left panel scrolls.
+
 ## v1.19
 - List and task items have more space between them. Your files don't change.
 - An arrow button at the bottom of the left panel hides and shows the controls there. Shortcut: Alt+C.

@@ -17,7 +17,7 @@ It was built for a simple workflow: you take notes (book notes, study notes, cha
 - **Private by design.** Nothing is sent anywhere. Your notes stay on your device.
 - **Tags without ceremony.** Type `#tag` anywhere in the text. No menus, no tag manager.
 - **Plays well with Obsidian and plain Markdown.** Optionally save every note as a normal `.md` file in a folder you choose.
-- **Works at any window size.** From a wide desktop to a phone-sized window.
+- **Works at any window size.** From a wide desktop to a phone-sized window, with a [version for phones](#on-your-phone).
 
 ## Quick start
 
@@ -28,6 +28,24 @@ It was built for a simple workflow: you take notes (book notes, study notes, cha
 **Windows shortcut with the Tagpad icon (optional):** also download `tagpad.ico` and `Make Tagpad shortcut.cmd` into the same folder, then double-click the `.cmd` file. It creates a `Tagpad` shortcut there, which you can move to your Desktop. Nothing is installed. Windows may warn you about a downloaded `.cmd` file. You can open it in Notepad first to see what it does. If you move the folder, run it again.
 
 Tip: bookmark the file, and always open it from the same place. Browsers keep notes per file location (see [Where your notes live](#where-your-notes-live)).
+
+## On your phone
+
+`tagpad-mobile.html` is Tagpad with the same features, adjusted for touch screens and for phone apps that open HTML files.
+
+1. Download `tagpad-mobile.html` and open it in your phone's browser or in an HTML viewer app.
+2. Write a short note, close the app completely, and open it again. If the note is gone, that app doesn't keep saved data, so try another one.
+
+What is different from `tagpad.html`:
+
+- **Bigger buttons, tags and tick boxes**, and a left panel that scrolls when the phone is held sideways.
+- **Copy backup** and **Paste backup** move all your notes as text, for apps where Export or Import does nothing. They also bring notes over from a computer: export there, then paste the text of the file.
+- **A warning when notes can't be saved**, for apps that block storage.
+- **Link** and **Copy tags** also work in apps that block pop-ups or limit the clipboard.
+
+Notes are not synced between your phone and your computer. Saving to a folder depends on the browser or app, and the **Folder** button only shows where it is supported.
+
+It was tested in Chrome on a computer set up to act like a phone, not yet on real phones. If something doesn't work on yours, please open an issue and name the app you used.
 
 ## Features
 
@@ -185,4 +203,4 @@ See [tagpadchangelog.md](tagpadchangelog.md).
 
 See the [LICENSE](LICENSE) file.
 
-The built-in community themes belong to their authors and are used under the MIT license: Catppuccin (Catppuccin), Dracula (Dracula Theme), Everforest (mrglitchbyte), Gruvbox and Nord (Eric Davis), Minimal and Things (Steph Ango), Rosé Pine (Rosé Pine) and Tokyo Night (Michael Bao). Each license is included in `tagpad.html`, above its theme. Callout icons are from [Lucide](https://lucide.dev) (ISC license).
+The built-in community themes belong to their authors and are used under the MIT license: Catppuccin (Catppuccin), Dracula (Dracula Theme), Everforest (mrglitchbyte), Gruvbox and Nord (Eric Davis), Minimal and Things (Steph Ango), Rosé Pine (Rosé Pine) and Tokyo Night (Michael Bao). Each license is included in `tagpad.html` and `tagpad-mobile.html`, above its theme. Callout icons are from [Lucide](https://lucide.dev) (ISC license).
